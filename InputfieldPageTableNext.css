@@ -12,7 +12,6 @@
 	--ptn-item-gap: .5rem;
 	--ptn-item-pad-y: .625rem;
 	--ptn-item-pad-x: .75rem;
-	--ptn-body-bg: var(--card, var(--pw-blocks-background, #fff));
 	--ptn-text: var(--foreground, var(--pw-text-color, inherit));
 	--ptn-muted: var(--muted-foreground, var(--pw-muted-color, #8d939e));
 	--ptn-link: var(--foreground, var(--pw-main-color, inherit));
@@ -49,8 +48,8 @@ ptn-field {
 	box-shadow: none;
 }
 
-.InputfieldPageTableNext tbody > tr.pw-sorting .ptn,
-.InputfieldPageTableNext tbody > tr.ui-sortable-helper .ptn {
+.InputfieldPageTableNext tbody > tr.pw-sorting .ptn_meta,
+.InputfieldPageTableNext tbody > tr.ui-sortable-helper .ptn_meta {
 	border-color: var(--ptn-hover);
 	box-shadow: var(--ptn-drag-shadow);
 }
@@ -76,10 +75,6 @@ ptn-field {
 
 /* item */
 .ptn {
-	background: var(--ptn-body-bg);
-	border: 1px solid var(--ptn-item-border);
-	border-radius: var(--ptn-item-radius);
-	overflow: hidden;
 	color: var(--ptn-text);
 }
 
@@ -91,6 +86,8 @@ ptn-field {
 	padding: var(--ptn-item-pad-y) var(--ptn-item-pad-x);
 	box-sizing: border-box;
 	background: var(--ptn-item-bg);
+	border: 1px solid var(--ptn-item-border);
+	border-radius: var(--ptn-item-radius);
 	line-height: 1.25rem;
 	cursor: pointer;
 	user-select: none;
@@ -173,7 +170,7 @@ tr[data-isunpublished="true"] .ptn_label {
 	opacity: .5;
 }
 
-[data-iscopy] .ptn {
+[data-iscopy] .ptn_meta {
 	border-style: dashed;
 }
 
@@ -185,7 +182,7 @@ tr[data-isunpublished="true"] .ptn_label {
 	visibility: hidden;
 }
 
-/* preview */
+/* preview: no frame, it should look like the frontend (styled by content.css) */
 .ptn_collapse {
 	transition-property: all!important;
 	overflow: hidden;
@@ -194,8 +191,7 @@ tr[data-isunpublished="true"] .ptn_label {
 
 .ptn_collapse > ptn-content {
 	display: block;
-	padding: .75rem var(--ptn-item-pad-x);
-	border-top: 1px solid var(--ptn-item-border);
+	padding-top: var(--ptn-item-gap);
 }
 
 /* running actions (publish, delete, insert, custom actions via setBusy()) */
