@@ -1,0 +1,52 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A ProcessWire CMS module (`nr/pagetablenext`, composer type `pw-module`) that extends core `FieldtypePageTable`/`InputfieldPageTable` into a content-element builder with an encapsulated (Shadow DOM) backend preview. The repo lives inside a local ProcessWire install at `site/modules/PageTableNext/`; the surrounding site (`../../` = `site/`) is the dev/test environment.
+
+There is no build step, linter, or test suite. Changes are verified by loading the ProcessWire admin of the local site (`fieldtypepagetablenext.local`) and editing a page with a PageTableNext field. JS and CSS are hand-written and shipped as-is (no bundler).
+
+## Versioning
+
+The version is an integer (e.g. `206` = 2.0.6) and is duplicated in `getModuleInfo()` of **every** `.module` file: `PageTableNext.module`, `FieldtypePageTableNext.module`, `InputfieldPageTableNext.module`, `GraphQLFieldtypePageTable.module`, `GraphQLFieldtypePageTableNext.module`. Bump all of them together. Development happens on `dev`, releases are merged to `master`.
+
+## Module architecture
+
+Several modules ship in one folder and install each other:
+
+- **`PageTableNext.module`** – autoload singular "controller". Holds no UI; registers all global hooks:
+  - `Page::references` / `numReferences` – adds content-element → owner-page references (also for ProFields Table fields, see `findAdditionalReferenceFields`).
+  - `ProcessPageEdit::execute` – rewrites headline/title/breadcrumbs when editing a content element (shows the first referencing page).
+  - `Page::viewable`, `Page::path`, `Page::localHttpUrl` – content elements "view" as `/owner/path/#s{id}`.
+  - `Pages::saved` – re-saves/invalidates cache of referencing pages.
+  - `InputfieldPageTableAjax::checkAjax` (replaced, priority 200) – reimplements the core ajax handler so sorting is persisted immediately.
+  - Optional `SearchEngine` integration.
+  - Also provides `findAbandonedPageIds()`/`findAbandonedPages()` and `setupFieldAndTemplate()` (the "Setup Field" button in module config, `PageTableNextConfig.php`), which imports field/template definitions from `data/fields.json` and `data/templates.json` and copies `data/ptn.php` to `site/templates/fields/{fieldname}.php`.
+  - `isPageTableNextContentElement()` decides whether a page is a content element; results are cached in `$isPageTableNextContentElementCache`.
+- **`FieldtypePageTableNext.module`** – thin subclass of `FieldtypePageTable`; returns `InputfieldPageTableNext` and removes the `sortfields` config.
+- **`InputfieldPageTableNext.module`** – renders the admin UI via overridable template files (see below). Field config adds `pathToTemplates` (subfolder of `site/templates/fields/` where content-element render files live) and `respectedTags` (template tags used to group the "Add New" buttons).
+- **`GraphQLFieldtypePageTable(.Next).module` + `ContentElementType.php`** – optional ProcessGraphQL support. Exposes `id`, `type` (PascalCase template name) and `render`. `render` prefers `{template}.graphql.php` over `{template}.php` in the field's template path.
+
+## Rendering pipeline (backend)
+
+`InputfieldPageTableNext::___render()` → `templates/ptn.php` (wrapper, place for custom JS) → `___renderField()` → `___renderTable()` → `templates/ptn-table.php` (list + per-item data attributes) → one `templates/ptn-content.php` per element, which outputs a `<ptn-content>` custom element whose `<template>` content is attached to a Shadow DOM and includes `content.css`. The actual element markup comes from `___renderValueWrapper()` → `site/templates/fields/{pathToTemplates}/{template-name}.php` (same file used for the frontend via `$page->render->fieldname`).
+
+Every file in `templates/` can be overridden by placing a same-named file in `site/templates/PageTableNext/` – resolution is done by `getFileLocation()`/`getTemplateFilePath()`. Keep that lookup in mind when changing template variable names (`$page`, `$value`, `$ptn`), since site-level overrides depend on them.
+
+## Frontend JS (`InputfieldPageTableNext.js`)
+
+jQuery-plugin style, two levels:
+- `$.InputfieldPageTableNext` (`$.fn.inputfieldPageTableNext`) – the field/list: sortable, clipboard (copy/paste via `sessionStorage` keys `ptn_clipboard_*`, paste only if the template is allowed in the target field; cross-page paste uses the `clone` action), modal editing (`pwModalWindow`; vex for confirms), reloading the container via `data-url`.
+- `$.InputfieldPageTableNextContentElement` – one element: actions `actionEdit`, `actionDelete`, `actionCopy`, `actionInsert`, publish toggle, collapse (state in localStorage).
+
+Actions are dispatched by name from `data-action*` attributes to `action{Name}` methods. Custom actions are registered on `$.InputfieldPageTableNextContentElementCustomActions` (element level) / `$.InputfieldPageTableNextCustomAction` (field level) – this is public API documented in the README, keep it stable. Server endpoints are ProcessWire's own `ProcessPageList` JSON actions (`admin/page/?action=trash|clone|pub|unpub&id=…&render=json`), wired via `data-unpuburl`/`data-deleteurl`/`data-inserturl` in `ptn-table.php`.
+
+## Conventions
+
+- PHP namespace `ProcessWire`, tabs for indentation, copyright header on each file.
+- Methods meant to be hookable use the ProcessWire `___method` prefix and are listed in the class `@method` docblock; preserve that when adding public behavior.
+- Minimum requirements: ProcessWire ≥ 3.0.179, PHP ≥ 7.4 – don't use newer PHP syntax.
+- Translations: strings via `__()` / `$this->_()`; German translation in `languages/de.csv`.
+- Admin markup uses UIkit classes (AdminThemeUikit).
