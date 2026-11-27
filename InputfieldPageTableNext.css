@@ -230,10 +230,20 @@ tr.ptn-loading .ptn_toggle {
 
 /* add buttons: groups (template tags) in equal columns, small ProcessWire buttons */
 .InputfieldPageTableNextButtons {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+	display: flex;
+	flex-wrap: nowrap;
 	gap: 1rem 2rem;
 	margin-top: 1rem;
+}
+
+/* columns share the width by their content: groups with more/longer buttons get more space */
+.InputfieldPageTableNextButtonsColumn {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+@media (max-width: 640px) {
+	.InputfieldPageTableNextButtons { flex-direction: column; }
 }
 
 .InputfieldPageTableNextButtonsTitle {
