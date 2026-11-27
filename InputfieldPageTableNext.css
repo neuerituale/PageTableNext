@@ -358,12 +358,13 @@ tr.ptn-loading .ptn_toggle {
 }
 
 /*
- * columns share the width by their content: groups with more/longer buttons get more space.
- * A column never gets narrower than its widest button (min-content), so buttons can't overlap
- * the next group – if the row gets too tight, whole groups wrap into the next line instead.
+ * columns side by side, the buttons wrap inside their column. Small basis (not "auto": a group with many
+ * buttons would start as wide as all its buttons in one line and get a line of its own), then the columns
+ * grow to fill the row. A column never gets narrower than its widest button (min-content), so buttons can't
+ * overlap the next group – if the row gets too tight, whole groups wrap into the next line instead.
  */
 .InputfieldPageTableNextButtonsColumn {
-	flex: 0 1 auto;
+	flex: 1 1 12rem;
 	min-width: min-content;
 	max-width: 100%;
 }
