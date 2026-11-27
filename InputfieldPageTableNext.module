@@ -452,6 +452,9 @@ class InputfieldPageTableNext extends InputfieldPageTable implements BridgeCompo
 	 * @return string
 	 */
 	public function renderContentElementActions(Page $value): string {
+		// visibility "locked": read only, the actions would not work without the field's JS
+		if($this->renderValueMode) return '';
+
 		$sanitizer = $this->wire()->sanitizer;
 		$out = '';
 

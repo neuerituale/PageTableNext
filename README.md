@@ -125,6 +125,23 @@ attached to its shadow root (rendered with the page or loaded lazily), `<ptn-con
 document.addEventListener('ptn:preview-loaded', e => Alpine.initTree(e.target.shadowRoot));
 ```
 
+### Defaults of new fields
+A new PageTableNext field gets the visibility "Always open" (`Inputfield::collapsedNever`), the content elements
+have their own open/collapse. It is applied once when the field is created and can be changed in the field settings.
+Hook `PageTableNext::getNewFieldDefaults` to change the defaults:
+```php
+$wire->addHookAfter('PageTableNext::getNewFieldDefaults', function(HookEvent $event) {
+	$event->return = array_merge($event->return, ['collapsed' => Inputfield::collapsedNo]);
+});
+```
+
+### Admin theme settings
+The field respects the settings of AdminThemeUikit (`Fields` > `ptn` > `Input`):
+- **Color** (primary, highlight, warning …): the content elements get the block background, so they stand out on the colored field.
+- **Border** and **Offset**: applied to the field wrapper by the theme.
+- **Input size** (global setting of AdminThemeUikit, small/large): denser or roomier content elements.
+- **Visibility "locked"** (read only): the content elements can be opened to see their previews, actions, sorting and add buttons are hidden.
+
 ## Customize the backend
 Most customizations need no copied template file. Use hooks (e.g. in `/site/ready.php`) and keep getting the
 improvements of new module versions:
@@ -256,6 +273,9 @@ contentElement.actionToggleCollapse();
 // all fields listen to this event (e.g. after the clipboard changed)
 document.dispatchEvent(new CustomEvent('ptn:update'));
 ```
+
+The toolbar (expand/collapse all, hide/show unpublished) is shown in the header of the field, next to the
+open/collapse icon. Without a visible header (e.g. "skip label") it stays above the content elements.
 
 ## Upgrade notes (jQuery free version)
 - The field markup is wrapped in `<ptn-field>` and initialized by it, `$('.InputfieldPageTableNext').inputfieldPageTableNext()` no longer exists.

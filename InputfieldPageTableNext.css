@@ -19,6 +19,33 @@
 	--ptn-drag-shadow: var(--shadow-md, 0 4px 12px rgba(0, 0, 0, .15));
 }
 
+/**
+ * AdminThemeUikit field settings (Input > Admin theme settings), the theme sets the classes on the wrapper:
+ * - color (InputfieldIsColor …): the content gets a colored background, items use the block background to stand out
+ * - border/offset: handled by the theme on the wrapper
+ */
+.InputfieldPageTableNext.InputfieldIsColor {
+	--ptn-item-bg: var(--pw-item-bg, var(--pw-blocks-background, #fff));
+}
+
+/* global input size of AdminThemeUikit (small/large inputs): denser or roomier items */
+.InputfieldFormSmallInputs .InputfieldPageTableNext {
+	--ptn-item-gap: .375rem;
+	--ptn-item-pad-y: .375rem;
+	--ptn-item-pad-x: .625rem;
+}
+
+.InputfieldFormLargeInputs .InputfieldPageTableNext {
+	--ptn-item-gap: .625rem;
+	--ptn-item-pad-y: .875rem;
+	--ptn-item-pad-x: 1rem;
+}
+
+/* visibility "locked" (read only, no <ptn-field>): open/collapse only, no actions, no dragging */
+.InputfieldRenderValueMode .ptn_actions {
+	display: none;
+}
+
 ptn-field {
 	display: block;
 }
@@ -64,16 +91,46 @@ ptn-field {
 	outline-offset: 1px;
 }
 
+/* in the header of the field (moved by the JS): right, next to the open/collapse icon */
+.InputfieldPageTableNextToolbarHeader {
+	float: right;
+	margin: 0 .5rem 0 0;
+	font-weight: normal;
+	line-height: inherit;
+}
+
+.InputfieldPageTableNextToolbarHeader .InputfieldPageTableNextToolbarAction {
+	padding-top: 0;
+	padding-bottom: 0;
+	line-height: inherit;
+}
+
+/* space to the open/collapse icon (missing if the field can't be collapsed, e.g. "always open") */
+.toggle-icon + .InputfieldPageTableNextToolbarHeader {
+	margin-right: 1rem;
+}
+
+/* field collapsed: the actions would act on invisible content elements */
+.InputfieldStateCollapsed > .InputfieldHeader > .InputfieldPageTableNextToolbar {
+	display: none;
+}
+
 /* number of unpublished elements */
+/* like a UIkit badge: a circle for one digit, a pill for more, the number centered */
 .InputfieldPageTableNextToolbarCount:not(:empty) {
-	min-width: 1.25em;
-	padding: 0 .375em;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-width: 1.5em;
+	height: 1.5em;
+	padding: 0 .4em;
 	border-radius: 999px;
 	background: var(--ptn-item-bg);
 	box-shadow: inset 0 0 0 1px var(--ptn-item-border);
 	font-size: .75rem;
-	line-height: 1.5;
-	text-align: center;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
 }
 
 .InputfieldPageTableNextToolbarCount:empty {
@@ -144,7 +201,7 @@ ptn-field.ptn-hide-unpublished tbody > tr[data-isunpublished="true"]:not([data-i
 	display: flex;
 	align-items: center;
 	gap: .5rem;
-	min-height: 40px;
+	min-height: calc(1.25rem + 2 * var(--ptn-item-pad-y) + 2px);
 	padding: var(--ptn-item-pad-y) var(--ptn-item-pad-x);
 	box-sizing: border-box;
 	background: var(--ptn-item-bg);
@@ -195,9 +252,10 @@ tr[data-uncopyable="true"] .ptn_actions > [data-visibility="hover"] {
 	.ptn_actions > [data-visibility="hover"] { opacity: 1; }
 }
 
-.ptn_actions a,
-.ptn_actions a:focus,
-.ptn_actions .uk-icon-button {
+/* .InputfieldPageTableNext: wins against link styles of the theme, e.g. .uk-card :is(a, .uk-link) { underline } */
+.InputfieldPageTableNext .ptn_actions a,
+.InputfieldPageTableNext .ptn_actions a:focus,
+.InputfieldPageTableNext .ptn_actions .uk-icon-button {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -211,7 +269,7 @@ tr[data-uncopyable="true"] .ptn_actions > [data-visibility="hover"] {
 	line-height: 1;
 }
 
-.ptn_actions a:hover {
+.InputfieldPageTableNext .ptn_actions a:hover {
 	background: none !important;
 	color: var(--ptn-hover);
 }

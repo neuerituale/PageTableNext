@@ -18,6 +18,7 @@ namespace ProcessWire;
  * @method PageArray findAbandonedPages(array $options = [])
  * @method false|int|string getDbColumn(Field $field, Page $page)
  * @method void setupFieldAndTemplate(string $newFieldName = 'ptn')
+ * @method array getNewFieldDefaults(Field $field)
  */
 
 class PageTableNext extends WireData implements Module {
@@ -65,6 +66,9 @@ class PageTableNext extends WireData implements Module {
 		$this->addHookAfter('Pages::savedField', $this, 'clearFindReferencesCache', ['priority' => 50]);
 		$this->addHookAfter('Pages::deleted', $this, 'clearFindReferencesCache', ['priority' => 50]);
 
+		// Settings for new PageTableNext fields (e.g. visibility "always open")
+		$this->addHookAfter('Fields::added', $this, 'hookNewFieldDefaults');
+
 		// Persist sorting on update
 		$this->addHookBefore('InputfieldPageTableAjax::checkAjax', $this, 'hookInputfieldPageTableAjaxCheckAjax', ['priority' => 200]);
 
@@ -73,6 +77,44 @@ class PageTableNext extends WireData implements Module {
 			$this->addHookAfter('Indexer::isRepeatableField', $this, 'hookSearchEngineIsRepeatable');
 		}
 
+	}
+
+	/**
+	 * Settings of a new PageTableNext field, applied once when the field is created
+	 *
+	 * Only settings the field doesn't have yet are applied; afterwards they can be changed in the field settings
+	 * as usual. Hook after this method to change the defaults.
+	 *
+	 * @param Field $field
+	 * @return array setting => value
+	 */
+	public function ___getNewFieldDefaults(Field $field): array {
+		return [
+			// the field can't be collapsed, the content elements have their own open/collapse
+			'collapsed' => Inputfield::collapsedNever,
+		];
+	}
+
+	/**
+	 * Apply getNewFieldDefaults() to a new PageTableNext field
+	 *
+	 * Runs once after the field has been created: "open" (collapsed = 0) isn't stored by ProcessWire,
+	 * so a default in the Inputfield itself would make it impossible to choose "open" later.
+	 *
+	 * @param HookEvent $event
+	 * @return void
+	 */
+	public function hookNewFieldDefaults(HookEvent $event): void {
+		$field = $event->arguments(0);
+		if(!$field instanceof Field || !$field->type instanceof FieldtypePageTableNext) return;
+
+		$changed = false;
+		foreach($this->getNewFieldDefaults($field) as $key => $value) {
+			if($field->get($key)) continue; // set explicitly (e.g. by setupFieldAndTemplate)
+			$field->set($key, $value);
+			$changed = true;
+		}
+		if($changed) $field->save();
 	}
 
 	/**

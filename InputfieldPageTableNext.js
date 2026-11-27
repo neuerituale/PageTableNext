@@ -882,14 +882,38 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 		}
 
 		/**
-		 * Expand all content elements if at least one is collapsed, otherwise collapse all
+		 * Show the toolbar in the header of the field, between label and open/collapse icon
+		 *
+		 * Stays above the list if the field has no visible header (e.g. "skip label"). The header toggles
+		 * the field: clicks on the toolbar are handled here and don't reach it.
+		 */
+		moveToolbarToHeader() {
+			const wrap = this.root.closest('.Inputfield');
+			const header = wrap ? wrap.querySelector(':scope > .InputfieldHeader') : null;
+			if(!this.toolbar || !header || getComputedStyle(header).display === 'none' || header.classList.contains('InputfieldHeaderHidden')) return;
+
+			// a toolbar of a previous instance (field reloaded)
+			header.querySelectorAll(':scope > ' + this.options.toolbarSelector).forEach(el => { if(el !== this.toolbar) el.remove(); });
+
+			const icon = header.querySelector(':scope > .toggle-icon');
+			header.insertBefore(this.toolbar, icon ? icon.nextSibling : null);
+			this.toolbar.classList.add('InputfieldPageTableNextToolbarHeader');
+			this.toolbar.addEventListener('click', e => {
+				const node = e.target.closest(this.options.toolbarActionSelector);
+				if(node) this.handleToolbar(e, node);
+				else e.stopPropagation();
+			}, { signal: this.abort.signal });
+		}
+
+		/**
+		 * Collapse all content elements as soon as one is open, otherwise expand all
 		 * @param {boolean|undefined} collapse force state
 		 * @returns {Field}
 		 */
 		toggleCollapseAll(collapse = undefined) {
 			const all = this.getContentElements();
 			const visible = all.filter(ce => !(this.hideUnpublished && ce.options.isUnpublished));
-			if(typeof collapse !== 'boolean') collapse = !visible.some(ce => ce.collapsed);
+			if(typeof collapse !== 'boolean') collapse = visible.some(ce => !ce.collapsed);
 			// collapse also hidden elements, expand only the visible ones (no previews for hidden elements)
 			(collapse ? all : visible).forEach(ce => { if(ce.collapsed !== collapse) ce.actionToggleCollapse(collapse); });
 			this.updateToolbar();
@@ -923,12 +947,12 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 				const all = this.getContentElements();
 				const unpublished = all.filter(ce => ce.options.isUnpublished);
 				const visible = this.hideUnpublished ? all.filter(ce => !ce.options.isUnpublished) : all;
-				const allExpanded = visible.length > 0 && !visible.some(ce => ce.collapsed);
+				const anyExpanded = visible.some(ce => !ce.collapsed);
 
 				const collapseButton = this.toolbar.querySelector('[data-ptn-toolbar="toggleCollapseAll"]');
 				if(collapseButton) {
 					util.show(collapseButton, visible.length > 0);
-					this.setToolbarButton(collapseButton, allExpanded ? m.collapseAll : m.expandAll, allExpanded ? 'fa-angle-double-up' : 'fa-angle-double-down', allExpanded);
+					this.setToolbarButton(collapseButton, anyExpanded ? m.collapseAll : m.expandAll, anyExpanded ? 'fa-angle-double-up' : 'fa-angle-double-down', anyExpanded);
 				}
 
 				const unpubButton = this.toolbar.querySelector('[data-ptn-toolbar="toggleUnpublished"]');
@@ -1005,6 +1029,7 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 			}, util.parseJSON(this.root.dataset.messages, {}) || {});
 
 			this.toolbar = this.root.querySelector(this.options.toolbarSelector);
+			if(this.options.toolbarInHeader) this.moveToolbarToHeader();
 			this.hideUnpublished = store.get(this.hideUnpublishedStorageKey()) === 'true';
 			this.root.classList.toggle('ptn-hide-unpublished', this.hideUnpublished);
 
@@ -1045,6 +1070,11 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 
 		destroy() {
 			this.destroyed = true;
+			// toolbar in the header: back to the field, a new instance finds it there
+			if(this.toolbar && !this.root.contains(this.toolbar)) {
+				this.toolbar.classList.remove('InputfieldPageTableNextToolbarHeader');
+				this.root.prepend(this.toolbar);
+			}
 			this.abort.abort();
 			if(this.sortableCleanup) { this.sortableCleanup(); this.sortableCleanup = null; }
 			instances.delete(this.root);
@@ -1073,6 +1103,7 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 		orphansSelector: '.InputfieldPageTableNextOrphans',
 		orphansAllSelector: '.InputfieldPageTableNextOrphansAll',
 		toolbarSelector: '.InputfieldPageTableNextToolbar',
+		toolbarInHeader: true,
 		toolbarActionSelector: '[data-ptn-toolbar]',
 
 		// events
@@ -1493,5 +1524,24 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 	};
 
 	if(!customElements.get('ptn-field')) customElements.define('ptn-field', PtnField);
+
+	/**
+	 * Read only (field visibility "locked", InputfieldRenderValueMode): there is no <ptn-field>,
+	 * content elements can only be opened and collapsed (previews are rendered with the page)
+	 */
+	document.addEventListener('click', e => {
+		const meta = e.target instanceof Element ? e.target.closest('.InputfieldRenderValueMode .ptn_meta') : null;
+		if(!meta || meta.closest('ptn-field')) return;
+		const item = meta.closest('.ptn');
+		const collapse = item ? item.querySelector('.ptn_collapse') : null;
+		if(!collapse) return;
+		const open = !item.classList.contains('ptn-open');
+		item.classList.toggle('ptn-open', open);
+		util.slide(collapse, open, 180);
+		const icons = meta.querySelectorAll('.ptn_label_icon');
+		util.show(icons[0], !open, 'inline-block');
+		util.show(icons[1], open, 'inline-block');
+		if(open) setTimeout(() => window.dispatchEvent(new Event('resize')), 200);
+	});
 
 }(window, document));
