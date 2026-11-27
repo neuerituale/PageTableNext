@@ -396,6 +396,29 @@ class PageTableNext extends WireData implements Module {
 		$inputfieldPageTableAjax = $event->object;
 		$event->replace = true;
 
+		/*
+		 * The core runs this in a hook after ProcessWire::ready, before /site/ready.php is included: hooks from
+		 * ready.php (e.g. getPreviewStylesheets, getContentElementActions) would be missing in the ajax response.
+		 * Answer right before the admin page renders instead, ready.php has been included then.
+		 */
+		$adminPage = $this->wire()->page;
+		$this->addHookBefore('Page::render', function(HookEvent $renderEvent) use($inputfieldPageTableAjax, $adminPage) {
+			if($renderEvent->object !== $adminPage) return;
+			$renderEvent->removeHook(null);
+			$this->renderPageTableAjax($inputfieldPageTableAjax);
+		});
+	}
+
+	/**
+	 * Answer the ajax request of a PageTableNext field: preview of a content element, add/sort and render the list
+	 *
+	 * Exits when the request has been answered, otherwise the page renders as usual.
+	 *
+	 * @param InputfieldPageTableAjax $inputfieldPageTableAjax
+	 * @return void
+	 */
+	protected function renderPageTableAjax($inputfieldPageTableAjax): void {
+
 		$input = $this->wire('input');
 		$fieldName = $input->get('InputfieldPageTableField');
 		if(!$fieldName) return;
