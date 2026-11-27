@@ -209,6 +209,9 @@ pointer is on the content element (like the controls of repeater items; always v
 <a class="ptn_action ptn_actions_custom" data-visibility="hover" data-actioncustom='…' href="#">…</a>
 ```
 
+While an action runs, its icon pulses and further clicks are ignored. Custom actions can use this too:
+`this.setBusy(event.currentTarget, true)` … `this.setBusy(event.currentTarget, false)`.
+
 Register your action e.g. in the file ```ptn.php```. No jQuery is required.
 ```html
 <script>

@@ -199,7 +199,10 @@ class InputfieldPageTableNext extends InputfieldPageTable implements BridgeCompo
 			}
 
 			// custom element, initializes the field (InputfieldPageTableNext.js)
-			$out = "<ptn-field data-preview-loading='{$this->getPreviewLoading()}'>$out</ptn-field>";
+			$messages = $this->wire('sanitizer')->entities(json_encode([
+				'actionFailed' => $this->_('The action could not be completed. Please reload the page and try again.'),
+			]));
+			$out = "<ptn-field data-preview-loading='{$this->getPreviewLoading()}' data-messages='$messages'>$out</ptn-field>";
 		}
 
 		return $out;

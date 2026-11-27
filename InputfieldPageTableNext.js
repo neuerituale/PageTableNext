@@ -672,6 +672,9 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 			e.preventDefault();
 			e.stopPropagation();
 
+			// ignore clicks while the action is running (double clicks)
+			if(node.closest('[aria-busy="true"]')) return;
+
 			const contentElement = this.helper.getCEInstanceByElement(node.closest('tr'));
 			const method = contentElement ? contentElement['action' + util.ucFirst(action)] : null;
 
@@ -845,6 +848,7 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 			this.options.containerUrl = this.container.dataset.url;
 			this.fieldname = this.container.dataset.fieldname;
 			this.previewLoading = this.root.dataset.previewLoading || 'page';
+			this.messages = Object.assign({ actionFailed: 'The action could not be completed.' }, util.parseJSON(this.root.dataset.messages, {}) || {});
 
 			this.initContentElements().initSortable().initAllowedTemplates();
 
@@ -955,7 +959,40 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 		collapseStorageKey() { return 'ptn_collapsed_' + this.id; }
 
 		/**
-		 * Publish/unpublish
+		 * Mark an action as running: pulsing icon, progress cursor, further clicks are ignored
+		 * Can be used by custom actions too: this.setBusy(event.currentTarget, true)
+		 * @param {Element|null} button action link
+		 * @param {boolean} busy
+		 */
+		setBusy(button, busy) {
+			if(button) {
+				if(busy) button.setAttribute('aria-busy', 'true');
+				else button.removeAttribute('aria-busy');
+			}
+			this.busyCount = Math.max(0, (this.busyCount || 0) + (busy ? 1 : -1));
+			this.el.classList.toggle('ptn-busy', this.busyCount > 0);
+			this.loading = this.busyCount > 0;
+		}
+
+		/**
+		 * @param {Element|null} button
+		 * @returns {boolean}
+		 */
+		isBusy(button) {
+			return !!(button && button.getAttribute('aria-busy') === 'true');
+		}
+
+		/**
+		 * Show the error of a failed action
+		 * @param {Object|Error|null} result json answer or error
+		 */
+		actionFailed(result) {
+			const message = result && result.message ? String(result.message) : '';
+			ui.alert(message || this.field.messages.actionFailed);
+		}
+
+		/**
+		 * Publish/unpublish, optimistic: the new state is shown at once and rolled back on failure
 		 * @param {boolean|undefined} status true = unpublish
 		 * @returns {Promise}
 		 */
@@ -964,11 +1001,25 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 			if(status === o.isUnpublished || !o.publishable) return Promise.reject();
 			if(status === undefined) status = !o.isUnpublished;
 
-			this.loading = true;
+			const button = this.el.querySelector(this.field.options.actionUnpubSelector);
+			if(this.isBusy(button)) return Promise.reject();
+
+			const previous = o.isUnpublished;
+			o.isUnpublished = status;
+			this.update();
+			this.setBusy(button, true);
+
 			return util.post(o.unpubUrl, { action: status ? 'unpub' : 'pub', id: this.id })
-				.then(json => { if(json.success) o.isUnpublished = json.action === 'unpub'; })
+				.then(json => {
+					if(!json || !json.success) throw json || new Error('failed');
+					o.isUnpublished = json.action === 'unpub';
+				})
+				.catch(error => {
+					o.isUnpublished = previous;
+					this.actionFailed(error);
+				})
 				.finally(() => {
-					this.loading = false;
+					this.setBusy(button, false);
 					this.update();
 				});
 		}
@@ -999,17 +1050,22 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 				.then(confirmed => {
 					if(!confirmed) return;
 
-					this.loading = true;
+					const button = this.el.querySelector(this.field.options.actionDeleteSelector);
+					if(this.isBusy(button)) return;
+					this.setBusy(button, true);
+
 					return util.post(o.deleteUrl, { id: this.id, action: 'trash' })
 						.then(json => {
-							if(json.success && json.remove) {
+							if(!json || !json.success) throw json || new Error('failed');
+							if(json.remove) {
 								// uncopy deleted elements
 								if(parseInt(store.get('ptn_clipboard_id'), 10) === this.id) this.field.getHelper().clipboard(null);
 								o.isDeleted = true;
 							}
 						})
+						.catch(error => this.actionFailed(error))
 						.finally(() => {
-							this.loading = false;
+							this.setBusy(button, false);
 							this.update();
 							this.field.update();
 						});
@@ -1037,8 +1093,11 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 			const o = this.options;
 			if(!o.insertable) return Promise.reject();
 
+			const button = this.el.querySelector(this.field.options.actionInsertSelector);
+			if(this.isBusy(button)) return Promise.reject();
+
 			const copyId = parseInt(store.get('ptn_clipboard_id'), 10);
-			this.loading = true;
+			this.setBusy(button, true);
 
 			return util.post(o.insertUrl, { action: 'clone', id: copyId, sort: 1 })
 				.then(json => {
@@ -1049,9 +1108,10 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 						url.searchParams.append('InputfieldPageTableAdd', this.id);
 						return this.field.reload(url).then(() => this.field.getHelper().clipboard(null));
 					}
-					if(!json.success && json.message && json.message.length) ui.alert(json.message);
+					throw json || new Error('failed');
 				})
-				.finally(() => { this.loading = false; });
+				.catch(error => this.actionFailed(error))
+				.finally(() => this.setBusy(button, false));
 		}
 
 		/**

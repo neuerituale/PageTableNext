@@ -198,6 +198,19 @@ tr[data-isunpublished="true"] .ptn_label {
 	border-top: 1px solid var(--ptn-item-border);
 }
 
+/* running actions (publish, delete, insert, custom actions via setBusy()) */
+.ptn_actions > [aria-busy="true"] {
+	cursor: progress;
+}
+
+.ptn_actions > [aria-busy="true"] > i {
+	animation: ptn-pulse .6s ease-in-out infinite alternate;
+}
+
+tr.ptn-busy .ptn_meta {
+	cursor: progress;
+}
+
 /* lazy loaded preview */
 .ptn_collapse > [data-lazy]:not([data-loaded]) {
 	min-height: 2.5rem;
