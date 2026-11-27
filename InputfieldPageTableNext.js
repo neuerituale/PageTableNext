@@ -439,8 +439,26 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 	function bindJqueryAliases() {
 		const $ = window.jQuery;
 		if(!$) return;
-		if(!$.InputfieldPageTableNextContentElementCustomActions) $.InputfieldPageTableNextContentElementCustomActions = PageTableNext.actions;
-		if(!$.InputfieldPageTableNextCustomAction) $.InputfieldPageTableNextCustomAction = PageTableNext.fieldActions;
+
+		if(!$.InputfieldPageTableNextContentElementCustomActions) {
+			/**
+			 * Custom actions for content elements (jQuery alias, only available while jQuery is loaded)
+			 * @deprecated Use PageTableNext.actions, it works without jQuery (e.g. under AdminThemeBridge).
+			 * @see PageTableNext.actions
+			 * @type {Object<string, function(*, Event): *>}
+			 */
+			$.InputfieldPageTableNextContentElementCustomActions = PageTableNext.actions;
+		}
+
+		if(!$.InputfieldPageTableNextCustomAction) {
+			/**
+			 * Custom actions for the field (jQuery alias, only available while jQuery is loaded)
+			 * @deprecated Use PageTableNext.fieldActions, it works without jQuery.
+			 * @see PageTableNext.fieldActions
+			 * @type {Object<string, function(*, Event): *>}
+			 */
+			$.InputfieldPageTableNextCustomAction = PageTableNext.fieldActions;
+		}
 	}
 
 	bindJqueryAliases();
@@ -471,11 +489,21 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 			this.init();
 		}
 
-		// jQuery getters for backwards compatibility
+		// jQuery getters for backwards compatibility (undefined without jQuery)
+
+		/** @deprecated Use the element `this.root` (<ptn-field>). */
 		get $context() { return window.jQuery ? window.jQuery(this.root) : undefined; }
+
+		/** @deprecated Use the element `this.container`. */
 		get $container() { return window.jQuery ? window.jQuery(this.container) : undefined; }
+
+		/** @deprecated Use the element `this.table`. */
 		get $table() { return window.jQuery ? window.jQuery(this.table) : undefined; }
+
+		/** @deprecated Use the element `this.sortField`. */
 		get $sortField() { return window.jQuery ? window.jQuery(this.sortField) : undefined; }
+
+		/** @deprecated Use the element `this.emptymessage`. */
 		get $emptymessage() { return window.jQuery ? window.jQuery(this.emptymessage) : undefined; }
 
 		get tbody() { return this.table ? (this.table.tBodies[0] || this.table) : null; }
@@ -943,8 +971,12 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 			this.init();
 		}
 
-		// jQuery getters for backwards compatibility
+		// jQuery getters for backwards compatibility (undefined without jQuery)
+
+		/** @deprecated Use the element `this.el` (table row of the content element). */
 		get $context() { return window.jQuery ? window.jQuery(this.el) : undefined; }
+
+		/** @deprecated Use the element `this.collapse`. */
 		get $collapse() { return window.jQuery ? window.jQuery(this.collapse) : undefined; }
 
 		getParent() { return this.field; }

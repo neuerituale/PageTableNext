@@ -230,7 +230,7 @@ Register your action e.g. in the file ```ptn.php```. No jQuery is required.
 	}
 </script>
 ```
-The old registration `$.InputfieldPageTableNextContentElementCustomActions.actionMyaction = ...` still works
+The old registration `$.InputfieldPageTableNextContentElementCustomActions.actionMyaction = ...` is **deprecated** (marked with `@deprecated`, so IDEs show it) but still works
 when jQuery is loaded (it is an alias of `PageTableNext.actions`).
 
 Set `"prevents": false` in `data-actioncustom` if the click should not be stopped.
@@ -260,7 +260,7 @@ document.dispatchEvent(new CustomEvent('ptn:update'));
 
 ## Upgrade notes (jQuery free version)
 - The field markup is wrapped in `<ptn-field>` and initialized by it, `$('.InputfieldPageTableNext').inputfieldPageTableNext()` no longer exists.
-- Register custom actions with `PageTableNext.actions` (the jQuery alias still works while jQuery is loaded).
+- Register custom actions with `PageTableNext.actions`. The jQuery aliases `$.InputfieldPageTableNextContentElementCustomActions` / `$.InputfieldPageTableNextCustomAction` and the `$context`, `$table`, … getters of the instances are deprecated (`@deprecated` in the JSDoc) and only work while jQuery is loaded.
 - The markup classes inherited from the core PageTable were renamed, so code written for the core
   PageTable (e.g. AdminThemeBridge's native PageTable) no longer handles PageTableNext fields.
   Update your own CSS/JS if you used them:
