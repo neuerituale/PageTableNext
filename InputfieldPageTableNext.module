@@ -154,15 +154,18 @@ class InputfieldPageTableNext extends InputfieldPageTable implements BridgeCompo
 				($template->useRoles && !$this->user->hasPermission('page-create', $template))
 			) continue;
 
-			$icon = preg_replace('/^fa-/', '', $this->wire('sanitizer')->name($template->icon ?: 'plus-circle'));
-			$label = $this->wire('sanitizer')->entities(count($this->rowTemplates) == 1 ? $this->_x('Add New', 'button') : $template->getLabel());
+			/** @var InputfieldButton $button standard ProcessWire button, small */
+			$button = $this->wire('modules')->get('InputfieldButton');
+			$button->icon = $template->icon ?: 'plus-circle';
+			$button->value = count($this->rowTemplates) == 1 ? $this->_x('Add New', 'button') : $template->getLabel();
+			$button->setSmall();
 			$url = $this->wire('config')->urls->admin . "page/add/?modal=1&template_id=$template->id&parent_id=$parentID&context=PageTable";
 			if($this->nameFormat) $url .= "&name_format=" . $this->wire('sanitizer')->entities($this->nameFormat);
 
 			$templateTags = explode(' ', $template->tags);
 			$intersections = array_values( array_intersect($respectedTags, $templateTags) );
 			$buttonsSets[count($intersections) ? $intersections[0] : $this->_('Other')][] =
-				"<a href='#' class='InputfieldPageTableNextAdd' data-url='$url'><i class='fa fa-fw fa-$icon'></i>$label</a>";
+				"<span class='InputfieldPageTableNextAdd' data-url='$url'>" . $button->render() . "</span>";
 		}
 
 		$out .= "<div class='InputfieldPageTableNextButtons'>";
@@ -170,7 +173,7 @@ class InputfieldPageTableNext extends InputfieldPageTable implements BridgeCompo
 		foreach($buttonsSets as $title => $buttonSet) {
 			$out .= "<div class='InputfieldPageTableNextButtonsColumn'>";
 			if(count($buttonsSets) > 1) $out .= "<h6 class='InputfieldPageTableNextButtonsTitle'>$title</h6>";
-			$out .= "<p class='InputfieldPageTableNextAddItems'>" . implode(' ', $buttonSet) . "</p>";
+			$out .= "<p class='InputfieldPageTableNextAddItems'>" . implode('', $buttonSet) . "</p>";
 			$out .= "</div>";
 		}
 		$out .= '</div>';
