@@ -1,20 +1,15 @@
 
-.InputfieldPageTableNext .ui-accordion.ui-widget .ui-accordion-header {
-	display: flex;
-	background-color: transparent;
-	color: inherit;
-	padding: 0 0 0 12px;
-}
-.InputfieldPageTableNext .ui-accordion.ui-widget .ui-accordion-header a {
-	color: inherit;
-}
-
-.InputfieldPageTableNext .ui-accordion.ui-widget .ui-accordion-header .ui-accordion-header-icon {
-	left: -6px;
-}
-
-.InputfieldPageTableNext .ui-state-default .ui-icon, .ui-state-hover .ui-icon, .ui-state-highlight .ui-icon, .ui-state-error .ui-icon {
-	background-image: url(/wire/modules/AdminTheme/AdminThemeUikit/uikit-pw/images/ui-icons_222222_256x240.png);
+/**
+ * Theme tokens
+ * Fallback chain: AdminThemeBridge (--pw-surface …) → AdminThemeUikit "Default"/Konkat (--pw-blocks-background …) → original look
+ */
+.InputfieldPageTableNext {
+	--ptn-surface: var(--pw-surface, var(--pw-blocks-background, rgba(255, 255, 255, .8)));
+	--ptn-hover: var(--pw-surface-2, var(--pw-main-background, #f1f1f1));
+	--ptn-muted: var(--pw-text-muted, var(--pw-muted-color, silver));
+	--ptn-button-background: var(--pw-surface-2, var(--pw-main-background, rgb(192, 192, 192)));
+	--ptn-button-color: var(--pw-text, var(--pw-text-color, black));
+	--ptn-button-hover-background: color-mix(in srgb, var(--ptn-button-background) 70%, transparent);
 }
 
 .InputfieldPageTableNext table,
@@ -34,11 +29,11 @@
 }
 
 .ptn {
-	background-color: rgba(255,255,255,.8);
+	background-color: var(--ptn-surface);
 }
 
 .ptn:hover .ptn_meta {
-	background: linear-gradient(to right, transparent 0, #f1f1f1 120px calc(100% - 120px), transparent);
+	background: linear-gradient(to right, transparent 0, var(--ptn-hover) 120px calc(100% - 120px), transparent);
 }
 
 .ptn_meta {
@@ -52,7 +47,7 @@
 	min-width: 0;
 }
 
-[data-iscopy] .ptn_label { color: silver; }
+[data-iscopy] .ptn_label { color: var(--ptn-muted); }
 
 .ptn_label_icon {
 	margin-left: -3px;
@@ -82,11 +77,11 @@
 .ptn_actions a:focus,
 .InputfieldPageTableNext .InputfieldPageTableButtonsColumn .ui-button
 {
-	background: rgba(192, 192, 192, 1);
-	color: black;
+	background: var(--ptn-button-background);
+	color: var(--ptn-button-color);
 	text-decoration: none;
 }
 .ptn_actions a:hover,
 .InputfieldPageTableNext .InputfieldPageTableButtonsColumn .ui-button:hover {
-	background: rgba(192, 192, 192, .7) !important;
+	background: var(--ptn-button-hover-background) !important;
 }
