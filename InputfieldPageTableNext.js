@@ -29,8 +29,14 @@ class PtnContent extends HTMLElement {
 
 if(!customElements.get('ptn-content')) customElements.define('ptn-content', PtnContent);
 
+// also global when this file runs as ES module (AdminThemeBridge imports it for ajax loaded fields)
+if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
+
 (function(window, document) {
 	'use strict';
+
+	// loaded twice (classic script and Bridge component module): keep the first instance
+	if(window.PageTableNext && window.PageTableNext.Field) return;
 
 	const PageTableNext = window.PageTableNext = window.PageTableNext || {};
 

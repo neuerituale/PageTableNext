@@ -47,7 +47,7 @@ Custom actions are registered on `PageTableNext.actions` (`$.InputfieldPageTable
 
 Theming: `InputfieldPageTableNext.css` defines `--ptn-*` tokens with a fallback chain Bridge (`--pw-surface`, `--pw-text` …) → Konkat (`--pw-blocks-background`, `--pw-text-color` …) → literal. Don't hardcode colors (dark mode). Icons are Font Awesome (`<i class="fa …">`), not `uk-icon`, because Bridge only partly emulates UIkit icons.
 
-Under AdminThemeBridge an Inputfield counts as "native" (no jQuery stack loaded) only by exact class name or via the `BridgeComponent` interface; inline scripts that contain jQuery calls make Bridge load the legacy stack.
+AdminThemeBridge: `InputfieldPageTableNext` implements `BridgeComponent` (interface declared conditionally at the top of the module file, so the theme is not required). `getBridgeComponent()` returns tag `ptn-field` and module `InputfieldPageTableNext.js` – Bridge imports that file as ES module when field markup arrives via ajax, so the JS must stay valid as classic script *and* as module, and guards against running twice (`PageTableNext.Field` check, `window.PtnContent` export). `bridgeCheckInlineScripts()` calls `$adminTheme->needLegacy()` when a customized `ptn.php` contains inline jQuery. Bridge decides "native" by exact class name, so subclasses of the Inputfield are legacy unless they implement the interface themselves.
 
 ## Conventions
 

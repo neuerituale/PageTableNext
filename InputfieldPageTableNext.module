@@ -10,12 +10,22 @@
 namespace ProcessWire;
 
 /**
+ * AdminThemeBridge component contract, declared here so the module works without the theme installed
+ * @see https://github.com/theoretic/bridge (BridgeComponent.php)
+ */
+if(!interface_exists('ProcessWire\\BridgeComponent', false)) {
+	interface BridgeComponent {
+		public function getBridgeComponent();
+	}
+}
+
+/**
  * @method string renderTable(array $columns)
  * @method string renderValueWrapper(Page $context, Page $value)
  * @method string buildFileNameForRenderValue(Page $section, bool $withExtension = false)
  */
 
-class InputfieldPageTableNext extends InputfieldPageTable {
+class InputfieldPageTableNext extends InputfieldPageTable implements BridgeComponent {
 
 	public static function getModuleInfo() {
 		return array(
@@ -44,12 +54,55 @@ class InputfieldPageTableNext extends InputfieldPageTable {
 
 		$this->modules->get('JqueryUI')->use('vex');
 
+		$value = $this->renderField();
 		$ptnTemplate = new TemplateFile($this->getTemplateFilePath('ptn'));
-		$ptnTemplate->set('value', $this->renderField());
+		$ptnTemplate->set('value', $value);
 		$ptnTemplate->set('page', $this->hasPage);
 		$ptnTemplate->set('ptn', $this);
 
-		return $ptnTemplate->render();
+		$out = $ptnTemplate->render();
+		$this->bridgeCheckInlineScripts(str_replace($value, '', $out));
+
+		return $out;
+	}
+
+	/**
+	 * AdminThemeBridge: describe the component (BridgeComponent)
+	 *
+	 * The field runs without jQuery: <ptn-field> is defined in InputfieldPageTableNext.js, which Bridge
+	 * also imports as module when the field markup is loaded via ajax.
+	 *
+	 * @return array
+	 */
+	public function getBridgeComponent() {
+		return [
+			'tag' => 'ptn-field',
+			'module' => 'InputfieldPageTableNext.js',
+			'version' => '1',
+		];
+	}
+
+	/**
+	 * AdminThemeBridge: an inline script in a customized ptn.php that uses jQuery needs the legacy stack
+	 *
+	 * @param string $markup ptn.php output without the field markup
+	 * @return void
+	 */
+	protected function bridgeCheckInlineScripts(string $markup): void {
+		$adminTheme = $this->wire()->adminTheme;
+		if(!$adminTheme || !method_exists($adminTheme, 'needLegacy')) return;
+		if(stripos($markup, '<script') === false) return;
+		if(!preg_match_all('~<script\b([^>]*)>(.*?)</script>~is', $markup, $scripts, PREG_SET_ORDER)) return;
+
+		$needsJquery = method_exists($adminTheme, 'needsJquery')
+			? [get_class($adminTheme), 'needsJquery']
+			: function($js) { return (bool) preg_match('/\bjQuery\b|(?<![\w$])\$\s*\(|(?<![\w$])\$\.\w/', $js); };
+
+		foreach($scripts as $script) {
+			if(preg_match('/\bsrc\s*=/i', $script[1]) || !call_user_func($needsJquery, $script[2])) continue;
+			$adminTheme->needLegacy('Inline:' . $this->className());
+			return;
+		}
 	}
 
 	/**

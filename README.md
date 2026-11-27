@@ -211,6 +211,12 @@ when jQuery is loaded (it is an alias of `PageTableNext.actions`).
 
 Set `"prevents": false` in `data-actioncustom` if the click should not be stopped.
 
+### AdminThemeBridge
+The Inputfield implements Bridge's `BridgeComponent` contract, so pages with PageTableNext fields run without
+the jQuery stack under [AdminThemeBridge](https://github.com/theoretic/bridge). If your customized `ptn.php`
+contains an inline script that uses jQuery, the module tells Bridge to load the jQuery stack on that page.
+Register actions with `PageTableNext.actions` to stay jQuery-free.
+
 ### JavaScript API
 The field markup is wrapped in a `<ptn-field>` custom element, which initializes itself (also when the field is loaded via ajax).
 Modals, confirm dialogs and sorting are provided by the admin theme (AdminThemeBridge or AdminThemeUikit) through `PageTableNext.ui`.
