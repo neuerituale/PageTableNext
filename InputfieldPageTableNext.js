@@ -275,6 +275,8 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 		sortable(list, options = {}) {
 			const call = (name, item) => { if(util.isFunction(options[name])) options[name](item); };
 			const items = options.items || 'tr';
+			// controls inside the handle don't start a drag
+			const cancel = 'a, button, input, textarea, select, option, label';
 			const noop = () => {};
 
 			const bridge = ui.bridge();
@@ -282,6 +284,7 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 				return Promise.resolve(bridge.sortable(list, {
 					items,
 					handle: options.handle || undefined,
+					cancel,
 					threshold: 4,
 					start: item => call('start', item),
 					stop: item => call('stop', item),
@@ -296,6 +299,8 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 					axis: 'y',
 					items: '> ' + items,
 					handle: options.handle || false,
+					cancel,
+					distance: 4,
 					forcePlaceholderSize: true,
 					tolerance: 'pointer',
 					start: (e, u) => {
@@ -581,7 +586,7 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 			const token = ++this.sortableToken;
 			const instance = item => this.helper.getCEInstanceByElement(item);
 
-			// drag handle, the whole row if a customized ptn-content.php has none
+			// drag with the header of a content element, the whole row if a customized ptn-content.php has none
 			const handle = tbody.querySelector(this.options.sortHandleSelector) ? this.options.sortHandleSelector : null;
 
 			ui.sortable(tbody, {
@@ -821,9 +826,6 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 				[o.orphansAllSelector, node => this.handleOrphansAll(e, node)],
 			];
 
-			// the drag handle doesn't toggle the content element
-			if(e.target.closest && e.target.closest(o.sortHandleSelector)) return;
-
 			for(let node = e.target; node && node !== this.root; node = node.parentNode) {
 				if(node.nodeType !== 1) continue;
 				for(const [selector, handler] of handlers) {
@@ -905,7 +907,7 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 
 		containerUrl: '',
 		sortFieldSelector: '.InputfieldPageTableNextSort',
-		sortHandleSelector: '.ptn_drag',
+		sortHandleSelector: '.ptn_meta',
 		orphansSelector: '.InputfieldPageTableNextOrphans',
 		orphansAllSelector: '.InputfieldPageTableNextOrphansAll',
 

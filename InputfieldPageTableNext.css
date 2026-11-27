@@ -96,19 +96,6 @@ ptn-field {
 	user-select: none;
 }
 
-.ptn_drag {
-	flex-shrink: 0;
-	margin: -.25rem 0;
-	padding: .25rem 0;
-	color: var(--ptn-muted);
-	cursor: grab;
-	touch-action: none;
-}
-
-.ptn_drag:hover {
-	color: var(--ptn-text);
-}
-
 .ptn_label {
 	flex: 1 1 6em;
 	display: flex;
@@ -120,26 +107,33 @@ ptn-field {
 	text-overflow: ellipsis;
 }
 
-/* actions: like repeater item controls, visible on hover/focus (always on touch devices) */
+/**
+ * actions: always visible; data-visibility="hover" shows an action only on hover/focus
+ * (like repeater item controls, always on touch devices). Hidden actions keep their space,
+ * so the other actions don't move on hover.
+ */
 .ptn_actions {
 	display: flex;
 	align-items: center;
 	gap: .125rem;
 	flex-shrink: 0;
 	margin-left: auto;
+}
+
+.ptn_actions > [data-visibility="hover"] {
 	opacity: 0;
 	transition: opacity .15s;
 }
 
-.ptn_meta:hover .ptn_actions,
-.ptn_meta:focus-within .ptn_actions,
-tr[data-iscopy] .ptn_actions,
-tr[data-uncopyable="true"] .ptn_actions {
+.ptn_meta:hover .ptn_actions > [data-visibility="hover"],
+.ptn_meta:focus-within .ptn_actions > [data-visibility="hover"],
+tr[data-iscopy] .ptn_actions > [data-visibility="hover"],
+tr[data-uncopyable="true"] .ptn_actions > [data-visibility="hover"] {
 	opacity: 1;
 }
 
 @media (hover: none) {
-	.ptn_actions { opacity: 1; }
+	.ptn_actions > [data-visibility="hover"] { opacity: 1; }
 }
 
 .ptn_actions a,
@@ -165,8 +159,9 @@ tr[data-uncopyable="true"] .ptn_actions {
 
 .ptn_toggle {
 	display: inline-flex;
+	flex-shrink: 0;
+	margin: -.25rem 0 -.25rem -.25rem;
 	padding: .25rem;
-	color: var(--ptn-muted);
 }
 
 .ptn_label_icon:nth-child(2) {
@@ -186,8 +181,7 @@ tr[data-isunpublished="true"] .ptn_label {
 	color: var(--ptn-muted);
 }
 
-[data-iscopy] .ptn_label_icon,
-[data-iscopy] .ptn_drag {
+[data-iscopy] .ptn_label_icon {
 	visibility: hidden;
 }
 

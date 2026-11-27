@@ -203,6 +203,12 @@ Add a button to the list of actions in the file ```ptn-content```.
 ><i class="fa fa-bolt"></i></a>
 ```
 
+All actions are always visible. Set `data-visibility="hover"` on an action link to show it only when the
+pointer is on the content element (like the controls of repeater items; always visible on touch devices):
+```html
+<a class="ptn_action ptn_actions_custom" data-visibility="hover" data-actioncustom='…' href="#">…</a>
+```
+
 Register your action e.g. in the file ```ptn.php```. No jQuery is required.
 ```html
 <script>
@@ -266,8 +272,8 @@ document.dispatchEvent(new CustomEvent('ptn:update'));
 
 - Action icons use Font Awesome (`<i class="fa fa-…">`) instead of `uk-icon`.
 - The backend list looks like the repeater items of the admin theme (drag handle, controls on hover, add links).
-  Action links use the class `ptn_action` instead of `uk-icon-button`; the chevrons moved into `.ptn_actions` as `.ptn_toggle`.
-- Content elements are sorted with the drag handle `.ptn_drag` only (a customized `ptn-content.php` without it keeps the whole row draggable).
+  Action links use the class `ptn_action` instead of `uk-icon-button`; the chevrons are wrapped in `.ptn_toggle` at the start of `.ptn_meta`.
+- Content elements are sorted by dragging their header `.ptn_meta` (a click opens/collapses, action links don't start a drag).
 
 ## Abandoned data
 Sometimes it can happen that a page loses the link to a PageTableNext field. It can then be useful to locate this abandoned content

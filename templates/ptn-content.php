@@ -30,7 +30,11 @@ $pageTableNext = $modules->get('PageTableNext');
 <div class="ptn">
 	<div class="ptn_meta">
 
-		<i class="ptn_drag fa fa-fw fa-arrows" aria-hidden="true"></i>
+		<!-- Toggle (open/collapse) -->
+		<span class="ptn_toggle" aria-hidden="true">
+			<i class="ptn_label_icon fa fa-fw fa-angle-right"></i>
+			<i class="ptn_label_icon fa fa-fw fa-angle-down"></i>
+		</span>
 
 		<div class="ptn_label">
 			<?= $pageTableNext->getContentElementTitle($value, true); ?>
@@ -40,12 +44,6 @@ $pageTableNext = $modules->get('PageTableNext');
 		<?= $pageTableNext->getContentElementTitlePostfix($value, true); ?>
 
 		<div class="ptn_actions">
-
-			<!-- Toggle (open/collapse) -->
-			<span class="ptn_toggle" aria-hidden="true">
-				<i class="ptn_label_icon fa fa-fw fa-angle-right"></i>
-				<i class="ptn_label_icon fa fa-fw fa-angle-down"></i>
-			</span>
 
 			<!-- Publish -->
 			<?php if($value->publishable) :
