@@ -298,7 +298,14 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 					handle: options.handle || false,
 					forcePlaceholderSize: true,
 					tolerance: 'pointer',
-					start: (e, u) => call('start', u.item[0]),
+					start: (e, u) => {
+						call('start', u.item[0]);
+						// the callback may change the item size (collapse while sorting): jQuery UI fixed the
+						// helper height and sized the placeholder before, sync both and recalculate positions
+						u.helper.css('height', '');
+						u.placeholder.css('height', u.helper.outerHeight() + 'px');
+						$list.sortable('refreshPositions');
+					},
 					stop: (e, u) => call('stop', u.item[0]),
 					update: (e, u) => call('update', u.item[0]),
 				});

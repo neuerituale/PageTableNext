@@ -33,8 +33,11 @@ ptn-field {
 	display: block;
 }
 
-.InputfieldPageTableNext tbody > tr + tr {
-	margin-top: var(--ptn-item-gap);
+/* gap instead of margins: the dragged row (jQuery UI: position absolute) doesn't count */
+.InputfieldPageTableNext ptn-field tbody {
+	display: flex;
+	flex-direction: column;
+	gap: var(--ptn-item-gap);
 }
 
 /* sorting: AdminThemeBridge moves the row itself (.pw-sorting), jQuery UI uses a helper and a placeholder */
