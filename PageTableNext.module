@@ -31,7 +31,7 @@ class PageTableNext extends WireData implements Module {
 		return [
 			'title' => __('PageTable Next (Controller)'),
 			'summary' => __('PageTable with scoped admin preview'),
-			'version' => 206,
+			'version' => 210,
 			'requires' => ['ProcessWire>=3.0.179', 'PHP>=7.4.0'],
 			'installs' => [
 				'InputfieldPageTableNext',
@@ -73,6 +73,43 @@ class PageTableNext extends WireData implements Module {
 			$this->addHookAfter('Indexer::isRepeatableField', $this, 'hookSearchEngineIsRepeatable');
 		}
 
+	}
+
+	/**
+	 * Module update: report outdated template overrides in /site/templates/PageTableNext/
+	 *
+	 * @param int|string $fromVersion
+	 * @param int|string $toVersion
+	 * @return void
+	 */
+	public function ___upgrade($fromVersion, $toVersion) {
+		$message = $this->getOutdatedTemplateOverridesMessage();
+		if($message) $this->warning($message, Notice::allowMarkup);
+	}
+
+	/**
+	 * Warning for template overrides with a lower revision than the module's files
+	 *
+	 * @return string empty if there are no outdated overrides
+	 */
+	public function getOutdatedTemplateOverridesMessage(): string {
+		/** @var InputfieldPageTableNext $inputfield */
+		$inputfield = $this->wire()->modules->get('InputfieldPageTableNext');
+		if(!$inputfield) return '';
+		$outdated = $inputfield->getOutdatedTemplateOverrides();
+		if(!count($outdated)) return '';
+
+		$sanitizer = $this->wire()->sanitizer;
+		$files = implode(', ', array_map(function($override) use($sanitizer) {
+			return '<code>' . $sanitizer->entities($override['file']) . '</code>';
+		}, $outdated));
+		$configUrl = $this->wire()->config->urls->admin . 'module/edit?name=' . $this->className();
+
+		return sprintf(
+			$this->_('Outdated template overrides found (%s). Compare them with the files in /site/modules/PageTableNext/templates/ or replace them with hooks, see the %s.'),
+			$files,
+			"<a href='$configUrl'>" . $this->_('module settings') . '</a>'
+		);
 	}
 
 	public function ready() {

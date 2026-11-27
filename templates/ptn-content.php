@@ -10,6 +10,18 @@
 namespace ProcessWire;
 
 /**
+ * Header (title, actions) and preview container of a content element.
+ *
+ * @ptn-template 2
+ * Revision of this file: a copy in /site/templates/PageTableNext/ with a lower (or no) revision is reported
+ * as outdated in the module settings and after updates. Merge the changes, then raise the revision in your copy.
+ *
+ * Before copying this file, check whether a hook is enough:
+ * - PageTableNext::getContentElementTitle / getContentElementTitlePostfix: label and additional info
+ * - InputfieldPageTableNext::getContentElementActions: add, remove or reorder actions
+ * - InputfieldPageTableNext::getPreviewStylesheets: stylesheets of the preview
+ * - JS event "ptn:preview-loaded": init scripts (e.g. Alpine) in the shadow root of the preview
+ *
  * @global Page $value
  * @global Page $page
  * @global User $user
@@ -20,7 +32,6 @@ namespace ProcessWire;
  * @global WireDateTime $datetime
  * @global Config $config
  */
-$adminUrl = $this->wire('config')->urls->admin . 'page/';
 $value->of(true);
 
 /** @var PageTableNext $pageTableNext */
@@ -44,55 +55,8 @@ $pageTableNext = $modules->get('PageTableNext');
 		<?= $pageTableNext->getContentElementTitlePostfix($value, true); ?>
 
 		<div class="ptn_actions">
-
-			<!-- Publish -->
-			<?php if($value->publishable) :
-				$publishStateIcon = $value->isUnpublished() ? 'fa-toggle-off' : 'fa-toggle-on';
-				?>
-				<a
-					class="ptn_action ptn_actions_unpub"
-					href="#"
-					title="<?= __('Public/Unpublish'); ?>"
-				><i class="fa fa-fw <?= $publishStateIcon; ?>"></i></a>
-			<?php endif;?>
-
-			<?php if($modules->isInstalled('ProcessPageClone') && $user->hasPermission('page-clone', $value)) : ?>
-				<a
-					class="ptn_action ptn_actions_copy"
-					href="#"
-					title="<?= __('Copy'); ?>"
-				><i class="fa fa-fw fa-copy"></i></a>
-				<a
-					class="ptn_action ptn_actions_insert"
-					style="display: none"
-					href="#"
-					title="<?= __('Insert copy'); ?>"
-				><i class="fa fa-fw fa-check"></i></a>
-				<a
-					class="ptn_action ptn_actions_uncopy"
-					href="#"
-					title="<?= __('Abort copy'); ?>"
-				><i class="fa fa-fw fa-ban"></i></a>
-			<?php endif; ?>
-
-			<!-- Edit -->
-			<?php if($value->editable) : ?>
-				<a
-					class="ptn_action ptn_actions_edit"
-					href="<?= $value->editUrl(); ?>"
-					title="<?= __('Edit'); ?>"
-				><i class="fa fa-fw fa-pencil"></i></a>
-			<?php endif; ?>
-
-			<!-- Delete -->
-			<?php if($value->deletable) : ?>
-				<a
-					class="ptn_action ptn_actions_delete"
-					href="#"
-					title="<?= __('Delete'); ?>"
-				><i class="fa fa-fw fa-trash"></i></a>
-			<?php endif; ?>
-
+			<?php // add, remove or reorder actions with a hook: InputfieldPageTableNext::getContentElementActions ?>
+			<?= $ptn->renderContentElementActions($value); ?>
 		</div>
 	</div>
 	<div class="ptn_collapse" style="display: none">

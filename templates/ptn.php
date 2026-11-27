@@ -10,6 +10,10 @@
 namespace ProcessWire;
 
 /**
+ * @ptn-template 1
+ * Revision of this file: a copy in /site/templates/PageTableNext/ with a lower (or no) revision is reported
+ * as outdated in the module settings and after updates.
+ *
  * @global string $value
  * @global Page $page
  * @global InputfieldPageTableNext $ptn

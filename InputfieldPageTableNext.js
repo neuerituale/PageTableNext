@@ -19,11 +19,30 @@
 class PtnContent extends HTMLElement {
 	constructor() {
 		super();
-		const shadow = this.attachShadow({ mode: 'open' });
-		setTimeout(() => {
-			const template = this.querySelector('#content');
-			if(template) shadow.append(template.content);
-		})
+		this.attachShadow({ mode: 'open' });
+	}
+
+	connectedCallback() {
+		this.attachTemplate();
+	}
+
+	/**
+	 * Move the preview rendered with the page (<template id="content">) into the shadow root
+	 *
+	 * The parser may connect the element before its children are parsed: then try again when the
+	 * document is parsed. Runs once, moving the row (sorting) connects the element again.
+	 */
+	attachTemplate() {
+		if(this.shadowRoot.childNodes.length || this.hasAttribute('data-lazy')) return;
+		const template = this.querySelector('template#content');
+		if(template) {
+			this.shadowRoot.append(template.content);
+			this.loaded();
+		} else if(document.readyState === 'loading') {
+			document.addEventListener('DOMContentLoaded', () => this.attachTemplate(), { once: true });
+		} else {
+			setTimeout(() => { if(this.querySelector('template#content')) this.attachTemplate(); });
+		}
 	}
 
 	/**
@@ -35,6 +54,14 @@ class PtnContent extends HTMLElement {
 		template.innerHTML = markup;
 		this.shadowRoot.replaceChildren(template.content);
 		this.setAttribute('data-loaded', '');
+		this.loaded();
+	}
+
+	/**
+	 * The preview is in the shadow root: init your scripts there, e.g.
+	 * document.addEventListener('ptn:preview-loaded', e => Alpine.initTree(e.target.shadowRoot))
+	 */
+	loaded() {
 		this.dispatchEvent(new CustomEvent('ptn:preview-loaded', { bubbles: true, composed: true }));
 	}
 }
@@ -836,6 +863,98 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 
 			// update instances
 			contentElements.forEach(instance => instance.update());
+			this.updateToolbar();
+		}
+
+		hideUnpublishedStorageKey() { return 'ptn_hide_unpublished_' + (this.fieldname || ''); }
+
+		/**
+		 * Toolbar actions above the list
+		 * @param {Event} e
+		 * @param {HTMLElement} node button with data-ptn-toolbar
+		 */
+		handleToolbar(e, node) {
+			e.preventDefault();
+			e.stopPropagation();
+			const action = node.dataset.ptnToolbar;
+			if(action === 'toggleCollapseAll') this.toggleCollapseAll();
+			else if(action === 'toggleUnpublished') this.toggleUnpublished();
+		}
+
+		/**
+		 * Expand all content elements if at least one is collapsed, otherwise collapse all
+		 * @param {boolean|undefined} collapse force state
+		 * @returns {Field}
+		 */
+		toggleCollapseAll(collapse = undefined) {
+			const all = this.getContentElements();
+			const visible = all.filter(ce => !(this.hideUnpublished && ce.options.isUnpublished));
+			if(typeof collapse !== 'boolean') collapse = !visible.some(ce => ce.collapsed);
+			// collapse also hidden elements, expand only the visible ones (no previews for hidden elements)
+			(collapse ? all : visible).forEach(ce => { if(ce.collapsed !== collapse) ce.actionToggleCollapse(collapse); });
+			this.updateToolbar();
+			return this;
+		}
+
+		/**
+		 * Hide or show unpublished content elements (state per field in sessionStorage)
+		 * @param {boolean|undefined} hide force state
+		 * @returns {Field}
+		 */
+		toggleUnpublished(hide = undefined) {
+			this.hideUnpublished = typeof hide === 'boolean' ? hide : !this.hideUnpublished;
+			store.set(this.hideUnpublishedStorageKey(), this.hideUnpublished);
+			this.root.classList.toggle('ptn-hide-unpublished', this.hideUnpublished);
+			this.updateToolbar();
+			return this;
+		}
+
+		/**
+		 * Update labels/visibility of the toolbar; batched, content elements call it on every update
+		 */
+		updateToolbar() {
+			if(!this.toolbar || this.toolbarUpdateQueued) return;
+			this.toolbarUpdateQueued = true;
+			queueMicrotask(() => {
+				this.toolbarUpdateQueued = false;
+				if(this.destroyed || !this.toolbar) return;
+
+				const m = this.messages;
+				const all = this.getContentElements();
+				const unpublished = all.filter(ce => ce.options.isUnpublished);
+				const visible = this.hideUnpublished ? all.filter(ce => !ce.options.isUnpublished) : all;
+				const allExpanded = visible.length > 0 && !visible.some(ce => ce.collapsed);
+
+				const collapseButton = this.toolbar.querySelector('[data-ptn-toolbar="toggleCollapseAll"]');
+				if(collapseButton) {
+					util.show(collapseButton, visible.length > 0);
+					this.setToolbarButton(collapseButton, allExpanded ? m.collapseAll : m.expandAll, allExpanded ? 'fa-angle-double-up' : 'fa-angle-double-down', allExpanded);
+				}
+
+				const unpubButton = this.toolbar.querySelector('[data-ptn-toolbar="toggleUnpublished"]');
+				if(unpubButton) {
+					util.show(unpubButton, unpublished.length > 0 || this.hideUnpublished);
+					this.setToolbarButton(unpubButton, this.hideUnpublished ? m.showUnpublished : m.hideUnpublished, this.hideUnpublished ? 'fa-eye' : 'fa-eye-slash', this.hideUnpublished);
+					const count = unpubButton.querySelector('.InputfieldPageTableNextToolbarCount');
+					if(count) count.textContent = unpublished.length ? String(unpublished.length) : '';
+				}
+
+				this.toolbar.hidden = !all.length;
+			});
+		}
+
+		/**
+		 * @param {HTMLElement} button
+		 * @param {string} label
+		 * @param {string} icon Font Awesome class
+		 * @param {boolean} pressed
+		 */
+		setToolbarButton(button, label, icon, pressed) {
+			const span = button.querySelector('span:not([class])');
+			if(span) span.textContent = label;
+			const i = button.querySelector('i');
+			if(i) i.className = 'fa fa-fw ' + icon;
+			button.setAttribute('aria-pressed', pressed ? 'true' : 'false');
 		}
 
 		/**
@@ -855,6 +974,7 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 				[o.actionInsertSelector, node => this.handleAction(e, node, 'insert')],
 				[o.actionCustomSelector, node => this.handleCustomAction(e, node)],
 				[o.orphansAllSelector, node => this.handleOrphansAll(e, node)],
+				[o.toolbarActionSelector, node => this.handleToolbar(e, node)],
 			];
 
 			for(let node = e.target; node && node !== this.root; node = node.parentNode) {
@@ -876,7 +996,17 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 			this.options.containerUrl = this.container.dataset.url;
 			this.fieldname = this.container.dataset.fieldname;
 			this.previewLoading = this.root.dataset.previewLoading || 'page';
-			this.messages = Object.assign({ actionFailed: 'The action could not be completed.' }, util.parseJSON(this.root.dataset.messages, {}) || {});
+			this.messages = Object.assign({
+				actionFailed: 'The action could not be completed.',
+				expandAll: 'Expand all',
+				collapseAll: 'Collapse all',
+				hideUnpublished: 'Hide unpublished',
+				showUnpublished: 'Show unpublished',
+			}, util.parseJSON(this.root.dataset.messages, {}) || {});
+
+			this.toolbar = this.root.querySelector(this.options.toolbarSelector);
+			this.hideUnpublished = store.get(this.hideUnpublishedStorageKey()) === 'true';
+			this.root.classList.toggle('ptn-hide-unpublished', this.hideUnpublished);
 
 			this.initContentElements().initSortable().initAllowedTemplates();
 
@@ -942,6 +1072,8 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 		sortHandleSelector: '.ptn_meta',
 		orphansSelector: '.InputfieldPageTableNextOrphans',
 		orphansAllSelector: '.InputfieldPageTableNextOrphansAll',
+		toolbarSelector: '.InputfieldPageTableNextToolbar',
+		toolbarActionSelector: '[data-ptn-toolbar]',
 
 		// events
 		create: function() {},
@@ -1267,6 +1399,9 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 			util.showAll(el, s.actionInsertSelector, o.insertable);
 			el.setAttribute('data-insertable', o.insertable);
 			util.showAll(el, s.actionCustomSelector, !o.insertable);
+
+			// toolbar labels depend on collapse/publish state
+			if(this.field && util.isFunction(this.field.updateToolbar)) this.field.updateToolbar();
 		}
 
 		init() {

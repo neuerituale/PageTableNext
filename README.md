@@ -118,95 +118,70 @@ Like the dynamic loading of repeaters, the backend previews are loaded when they
 - **Load when a content element is opened**: previews are only requested the first time their content element is opened.
 - **Render all previews with the page**: the previous behaviour.
 
-The preview markup comes from `ptn-preview.php` (overridable like the other files). When a lazy preview has been inserted,
-`<ptn-content>` dispatches the event `ptn:preview-loaded` (bubbles, composed), e.g. to initialize Alpine in the shadow root:
+The preview markup comes from `ptn-preview.php` (overridable like the other files). Whenever a preview has been
+attached to its shadow root (rendered with the page or loaded lazily), `<ptn-content>` dispatches the event
+`ptn:preview-loaded` (bubbles, composed), e.g. to initialize Alpine in the shadow root:
 ```js
 document.addEventListener('ptn:preview-loaded', e => Alpine.initTree(e.target.shadowRoot));
 ```
-A customized `ptn-content.php` from an older version renders the previews with the page; move the preview part to `ptn-preview.php` to use lazy loading.
 
-## Customize/override output files
-All files in the ```/site/modules/PageTableNext/templates/``` folder can be overwritten.
-Just create a folder in your templates directory ```/site/templates/PageTableNext```
-and copy the corresponding files there. Now you can edit the files.
+## Customize the backend
+Most customizations need no copied template file. Use hooks (e.g. in `/site/ready.php`) and keep getting the
+improvements of new module versions:
+
+| What | How |
+|---|---|
+| Label of a content element | hook `PageTableNext::getContentElementTitle` |
+| Additional info in the header (status, dates …) | hook `PageTableNext::getContentElementTitlePostfix` |
+| Add, remove or reorder actions | hook `InputfieldPageTableNext::getContentElementActions` |
+| Stylesheets of the preview | `/site/templates/PageTableNext/content.css` or hook `InputfieldPageTableNext::getPreviewStylesheets` |
+| Scripts in the preview (Alpine …) | JS event `ptn:preview-loaded` |
+| Own JavaScript (custom actions …) | `/site/templates/PageTableNext/ptn.php` |
 
 ### Styling
-#### Variant 1:
-Copy your CSS style file into the folder ```/site/templates/PageTableNext/content.css```
-or set a symlink to your style file.
+Copy your CSS file to ```/site/templates/PageTableNext/content.css``` or set a symlink to your style file:
 
 ```shell
 cd site/templates/PageTableNext/
 ln -s path/to/your/style.css content.css
 ```
 
-#### Variant 2:
-Copy the file ```/site/modules/PageTableNext/templates/ptn-content.php```
-into the directory ```/site/templates/PageTableNext/``` and change the path to your
-style files below
-
-### <a name="override_custom_element"></a>Extend Custom Element
-If you want to execute your own code while creating the content elements,
-e.g. initialize the page tree with Alpine, you can extend the CustomElement.
-You can add your own code to the ```ptn.php``` file for example
-
-#### First Step
-```js
-class MyContent extends PtnContent {
-	constructor() {
-		super();
-
-		// Add alpine init to the custom element
-		document.addEventListener('alpine:init', () => {
-			Alpine.initTree(this.shadowRoot);
-			setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 400)
-		}, { once: true})
-	}
-}
-
-// Define new custom element
-if(!customElements.get('my-content')) {
-	customElements.define('my-content', MyContent);
-}
-```
-#### Second Step
-Override ```ptn-content.php```. Go to the bottom of the file and change the
-tag name from ```<ptn-content>``` to ```<my-content>```
-
+Or use the stylesheets of your frontend build (the hook gets the content element, the field is `$event->object->hasField`):
 ```php
-//...
-<my-content>
-    <template id="content">
-        <?php
-            $cssFilePath = $ptn->getFileLocation('content.css', 'paths');
-            $cssFileUrl = $ptn->getFileLocation('content.css', 'urls');
-            $cssFileUrl = $cssFileUrl . '?modified=' . filemtime($cssFilePath);
-            ?>
-        <link rel="stylesheet" href="<?= $cssFileUrl; ?>">
-        <div class="backend" data-of="<?= $value->of(); ?>">
-            <?= $ptn->renderValueWrapper($page, $value); ?>
-        </div>
-    </template>
-</my-content>
+$wire->addHookAfter('InputfieldPageTableNext::getPreviewStylesheets', function(HookEvent $event) {
+	$file = 'dist/main.css';
+	$event->return = [$event->config->urls->assets . $file . '?modified=' . filemtime($event->config->paths->assets . $file)];
+});
 ```
 
 ### Add custom actions
-In order to add new JavaScript actions, follow the two steps.
-Add a button to the list of actions in the file ```ptn-content```.
+Actions are an array, a hook can add, remove or reorder them (keys: `icon` Font Awesome name without `fa-`, `title`,
+`class`, `custom` (`name` and `params` of your JS action), optional `href`, `visibility`, `hidden`, `attrs`):
+```php
+$wire->addHookAfter('InputfieldPageTableNext::getContentElementActions', function(HookEvent $event) {
+	/** @var Page $contentElement */
+	$contentElement = $event->arguments(0);
+	$actions = $event->return;
 
-```html
-<a
-		class="ptn_action ptn_actions_custom"
-		data-actioncustom='{"name": "myaction", "params": "your method input"}'
-		href="#"
-		title="<?= __('My Custom Action'); ?>"
-><i class="fa fa-bolt"></i></a>
+	// before "delete"
+	$delete = $actions['delete'] ?? null;
+	unset($actions['delete']);
+	$actions['myaction'] = [
+		'icon' => 'bolt',
+		'title' => __('My Custom Action'),
+		'custom' => ['name' => 'myaction', 'params' => $contentElement->id],
+		'visibility' => 'hover', // optional: only on hover (always visible on touch devices)
+	];
+	if($delete) $actions['delete'] = $delete;
+
+	unset($actions['copy'], $actions['insert'], $actions['uncopy']); // e.g. no clipboard
+	$event->return = $actions;
+});
 ```
-
-All actions are always visible. Set `data-visibility="hover"` on an action link to show it only when the
-pointer is on the content element (like the controls of repeater items; always visible on touch devices):
+This renders (the same markup works in a customized `ptn-content.php`):
 ```html
-<a class="ptn_action ptn_actions_custom" data-visibility="hover" data-actioncustom='…' href="#">…</a>
+<a class="ptn_action ptn_actions_custom" data-action="myaction" data-visibility="hover"
+   data-actioncustom='{"name":"myaction","params":1234}' href="#" title="My Custom Action"><i class="fa fa-fw fa-bolt"></i></a>
 ```
 
 While an action runs, its icon pulses and further clicks are ignored. Custom actions can use this too:
@@ -234,6 +209,30 @@ The old registration `$.InputfieldPageTableNextContentElementCustomActions.actio
 when jQuery is loaded (it is an alias of `PageTableNext.actions`).
 
 Set `"prevents": false` in `data-actioncustom` if the click should not be stopped.
+
+### Override template files
+For changes a hook can't do, all files in ```/site/modules/PageTableNext/templates/``` can be overridden:
+create the folder ```/site/templates/PageTableNext``` and copy the corresponding files there.
+
+Each file has a revision in its docblock (`@ptn-template 2`). It is raised when the file changes in a way your copy
+should follow. `Modules` > `Configure` > `PageTableNext` > `Template overrides` lists your copies and marks those
+with a lower revision (copies without the tag count as revision 1) as outdated; after a module update a warning is shown.
+Merge the changes of the module's file, then raise the revision in your copy.
+
+A customized `ptn-content.php` from an older version renders the previews with the page; move the preview part to `ptn-preview.php` to use lazy loading.
+
+### <a name="override_custom_element"></a>Extend Custom Element
+Usually the event `ptn:preview-loaded` is enough. To use your own custom element anyway, extend `PtnContent`
+(e.g. in ```ptn.php```), override ```ptn-content.php``` and change the tag name from ```<ptn-content>``` to ```<my-content>```:
+```js
+class MyContent extends PtnContent {
+	loaded() {
+		super.loaded();
+		// your code, this.shadowRoot contains the preview
+	}
+}
+if(!customElements.get('my-content')) customElements.define('my-content', MyContent);
+```
 
 ### AdminThemeBridge
 The Inputfield implements Bridge's `BridgeComponent` contract, so pages with PageTableNext fields run without

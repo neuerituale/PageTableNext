@@ -20,10 +20,13 @@ if(!interface_exists('ProcessWire\\BridgeComponent', false)) {
 }
 
 /**
+ * @method string renderToolbar()
  * @method string renderTable(array $columns)
  * @method string renderValueWrapper(Page $context, Page $value)
  * @method string buildFileNameForRenderValue(Page $section, bool $withExtension = false)
  * @method string renderPreview(Page $value)
+ * @method array getContentElementActions(Page $value)
+ * @method array getPreviewStylesheets(Page $value)
  */
 
 class InputfieldPageTableNext extends InputfieldPageTable implements BridgeComponent {
@@ -41,7 +44,7 @@ class InputfieldPageTableNext extends InputfieldPageTable implements BridgeCompo
 		return array(
 			'title' => __('PageTableNext (Input)'),
 			'summary' => __('Add Inputfield for PageTableNext'),
-			'version' => 206,
+			'version' => 210,
 			'requires' => ['PageTableNext'],
 			'installs' => ['PageTableNext'],
 			'permanent' => false,
@@ -183,6 +186,7 @@ class InputfieldPageTableNext extends InputfieldPageTable implements BridgeCompo
 		if(!$this->wire('input')->get('InputfieldPageTableField')) {
 			$url = $this->config->urls->httpAdmin . "page/edit/?id={$editID}&InputfieldPageTableField={$this->name}";
 			$out = "<div class='InputfieldPageTableNextContainer' data-fieldname='{$this->attr('name')}' data-url='$url' data-noclose='$this->noclose'>$out</div>";
+			$out = $this->renderToolbar() . $out;
 			// input for sorting purposes
 			$value = $this->wire('sanitizer')->entities($this->attr('value'));
 			$name = $this->wire('sanitizer')->entities($this->attr('name'));
@@ -204,11 +208,36 @@ class InputfieldPageTableNext extends InputfieldPageTable implements BridgeCompo
 			// custom element, initializes the field (InputfieldPageTableNext.js)
 			$messages = $this->wire('sanitizer')->entities(json_encode([
 				'actionFailed' => $this->_('The action could not be completed. Please reload the page and try again.'),
+				'expandAll' => $this->_('Expand all'),
+				'collapseAll' => $this->_('Collapse all'),
+				'hideUnpublished' => $this->_('Hide unpublished'),
+				'showUnpublished' => $this->_('Show unpublished'),
 			]));
 			$out = "<ptn-field data-preview-loading='{$this->getPreviewLoading()}' data-messages='$messages'>$out</ptn-field>";
 		}
 
 		return $out;
+	}
+
+	/**
+	 * Render the toolbar above the content elements (expand/collapse all, hide/show unpublished)
+	 * Rendered outside of the container, so it survives ajax reloads. Labels and state are set by the JS.
+	 *
+	 * @return string
+	 */
+	public function ___renderToolbar() : string {
+		$collapse = $this->_('Expand all');
+		$unpublished = $this->_('Hide unpublished');
+		return
+			"<div class='InputfieldPageTableNextToolbar' hidden>" .
+				"<button type='button' class='InputfieldPageTableNextToolbarAction' data-ptn-toolbar='toggleCollapseAll' aria-pressed='false'>" .
+					"<i class='fa fa-fw fa-angle-double-down' aria-hidden='true'></i><span>$collapse</span>" .
+				"</button>" .
+				"<button type='button' class='InputfieldPageTableNextToolbarAction' data-ptn-toolbar='toggleUnpublished' aria-pressed='false'>" .
+					"<i class='fa fa-fw fa-eye-slash' aria-hidden='true'></i><span>$unpublished</span>" .
+					"<span class='InputfieldPageTableNextToolbarCount'></span>" .
+				"</button>" .
+			"</div>";
 	}
 
 	/**
@@ -312,6 +341,164 @@ class InputfieldPageTableNext extends InputfieldPageTable implements BridgeCompo
 	}
 
 	/**
+	 * Revision of a template file, read from its "@ptn-template <revision>" docblock tag
+	 *
+	 * Files without the tag (copies from versions before the tag was introduced) count as revision 1.
+	 *
+	 * @param string $path
+	 * @return int
+	 */
+	public function getTemplateRevision(string $path): int {
+		if(!is_file($path) || !is_readable($path)) return 0;
+		$head = (string) file_get_contents($path, false, null, 0, 4096);
+		return preg_match('/@ptn-template\s+(\d+)/', $head, $matches) ? (int) $matches[1] : 1;
+	}
+
+	/**
+	 * Template files of the module that are overridden in /site/templates/PageTableNext/
+	 *
+	 * Each item: name, file (path relative to the site root), revision (of the copy),
+	 * moduleRevision (of the module's file) and outdated (copy has a lower revision).
+	 *
+	 * @return array
+	 */
+	public function getTemplateOverrides(): array {
+		$config = $this->wire()->config;
+		$moduleDir = $config->paths->FieldtypePageTableNext . 'templates/';
+		$siteDir = $config->paths->templates . 'PageTableNext/';
+		$overrides = [];
+		if(!is_dir($siteDir)) return $overrides;
+
+		foreach(glob($moduleDir . '*.' . $config->templateExtension) ?: [] as $moduleFile) {
+			$name = basename($moduleFile);
+			$siteFile = $siteDir . $name;
+			if(!is_file($siteFile)) continue;
+			$revision = $this->getTemplateRevision($siteFile);
+			$moduleRevision = $this->getTemplateRevision($moduleFile);
+			$overrides[$name] = [
+				'name' => $name,
+				'file' => str_replace($config->paths->root, '/', $siteFile),
+				'revision' => $revision,
+				'moduleRevision' => $moduleRevision,
+				'outdated' => $revision < $moduleRevision,
+			];
+		}
+
+		return $overrides;
+	}
+
+	/**
+	 * Overridden template files with a lower revision than the module's files
+	 *
+	 * @return array see getTemplateOverrides()
+	 */
+	public function getOutdatedTemplateOverrides(): array {
+		return array_filter($this->getTemplateOverrides(), function($override) { return $override['outdated']; });
+	}
+
+	/**
+	 * Actions in the header of a content element (rendered by ptn-content.php)
+	 *
+	 * Hook after this method to add, remove or reorder actions instead of overriding ptn-content.php.
+	 * Each action is an array with the keys:
+	 * - icon: Font Awesome icon without "fa-" (e.g. "bolt")
+	 * - title: tooltip
+	 * - class: class that the JS binds to (ptn_actions_unpub, …); custom actions get ptn_actions_custom
+	 * - custom: (optional) array with "name" and "params" for a JS action registered on PageTableNext.actions
+	 * - href: (optional) default "#"
+	 * - visibility: (optional) "hover" shows the action only when the pointer is on the content element
+	 * - hidden: (optional) initially hidden (the JS shows it when needed)
+	 * - attrs: (optional) additional attributes
+	 *
+	 * @param Page $value content element
+	 * @return array action name => action
+	 */
+	public function ___getContentElementActions(Page $value): array {
+		$user = $this->wire()->user;
+		$actions = [];
+
+		if($value->publishable) $actions['unpub'] = [
+			'icon' => $value->isUnpublished() ? 'toggle-off' : 'toggle-on',
+			'title' => $this->_('Public/Unpublish'),
+			'class' => 'ptn_actions_unpub',
+		];
+
+		if($this->wire()->modules->isInstalled('ProcessPageClone') && $user->hasPermission('page-clone', $value)) {
+			$actions['copy'] = ['icon' => 'copy', 'title' => $this->_('Copy'), 'class' => 'ptn_actions_copy'];
+			$actions['insert'] = ['icon' => 'check', 'title' => $this->_('Insert copy'), 'class' => 'ptn_actions_insert', 'hidden' => true];
+			$actions['uncopy'] = ['icon' => 'ban', 'title' => $this->_('Abort copy'), 'class' => 'ptn_actions_uncopy'];
+		}
+
+		if($value->editable) $actions['edit'] = [
+			'icon' => 'pencil',
+			'title' => $this->_('Edit'),
+			'class' => 'ptn_actions_edit',
+			'href' => $value->editUrl(),
+		];
+
+		if($value->deletable) $actions['delete'] = [
+			'icon' => 'trash',
+			'title' => $this->_('Delete'),
+			'class' => 'ptn_actions_delete',
+		];
+
+		return $actions;
+	}
+
+	/**
+	 * Render the actions of a content element, see getContentElementActions()
+	 *
+	 * @param Page $value content element
+	 * @return string
+	 */
+	public function renderContentElementActions(Page $value): string {
+		$sanitizer = $this->wire()->sanitizer;
+		$out = '';
+
+		foreach($this->getContentElementActions($value) as $name => $action) {
+			if(empty($action) || !is_array($action)) continue;
+
+			$attrs = is_array($action['attrs'] ?? null) ? $action['attrs'] : [];
+			$class = trim('ptn_action ' . ($action['class'] ?? '') . (!empty($action['custom']) ? ' ptn_actions_custom' : ''));
+			$attrs = array_merge([
+				'class' => $class,
+				'href' => $action['href'] ?? '#',
+				'title' => $action['title'] ?? '',
+				'data-action' => is_string($name) ? $name : null,
+				'data-visibility' => $action['visibility'] ?? null,
+				'data-actioncustom' => !empty($action['custom']) ? json_encode($action['custom']) : null,
+				'style' => !empty($action['hidden']) ? 'display: none' : null,
+			], $attrs);
+
+			$attrString = '';
+			foreach($attrs as $key => $attrValue) {
+				if($attrValue === null || $attrValue === false) continue;
+				$attrString .= ' ' . $sanitizer->name($key) . '="' . $sanitizer->entities((string) $attrValue) . '"';
+			}
+
+			$icon = $sanitizer->name($action['icon'] ?? 'circle');
+			$out .= "<a$attrString><i class=\"fa fa-fw fa-$icon\"></i></a>";
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Stylesheets of the backend preview (rendered by ptn-preview.php into the shadow DOM)
+	 *
+	 * Default: content.css (module or /site/templates/PageTableNext/content.css). Hook after this method
+	 * to use e.g. the stylesheets of your frontend build instead of overriding ptn-preview.php.
+	 *
+	 * @param Page $value content element
+	 * @return array urls
+	 */
+	public function ___getPreviewStylesheets(Page $value): array {
+		$path = $this->getFileLocation('content.css', 'paths');
+		$url = $this->getFileLocation('content.css', 'urls');
+		return [$url . (is_file($path) ? '?modified=' . filemtime($path) : '')];
+	}
+
+	/**
 	 * Simple wrapper for Page::renderValue
 	 *
 	 * @param Page $context
@@ -322,7 +509,13 @@ class InputfieldPageTableNext extends InputfieldPageTable implements BridgeCompo
 		$file = $this->buildFileNameForRenderValue($value, true);
 		if(file_exists($this->config->paths->fieldTemplates . $file)) {
 			$value->of(true);
-			return $context->renderField($this->hasField ?? '', $file, $value);
+			// an error in one content element must not break the whole field
+			try {
+				return $context->renderField($this->hasField ?? '', $file, $value);
+			} catch(\Exception $e) {
+				$message = $this->wire()->user->isSuperuser() ? $this->buildExceptionMessage($e) : $this->_('This content element could not be rendered.');
+				return '<small><i>' . $this->wire()->sanitizer->entities($message) . '</i></small>';
+			}
 		} else {
 			return '<small><i>'.sprintf($this->_('Template not found: "%s"'), $this->config->urls->fieldTemplates . $file).'</i></small>';
 		}

@@ -79,6 +79,8 @@ class PageTableNextConfig extends ModuleConfig
 			'secondary' => true,
 		]);
 
+		$inputfields->add($this->buildTemplateOverridesField());
+
 		/** @var InputfieldMarkup $field */
 		$field = $modules->get('InputfieldMarkup');
 		$field->label = $this->_('Find abandoned data');
@@ -141,5 +143,57 @@ class PageTableNextConfig extends ModuleConfig
 		$inputfields->add($field);
 
 		return $inputfields;
+	}
+
+	/**
+	 * Overview of the template overrides in /site/templates/PageTableNext/ and their revision
+	 *
+	 * @return InputfieldMarkup
+	 */
+	protected function buildTemplateOverridesField(): InputfieldMarkup {
+		$modules = $this->wire()->modules;
+		$sanitizer = $this->wire()->sanitizer;
+
+		/** @var InputfieldPageTableNext $inputfieldPtn */
+		$inputfieldPtn = $modules->get('InputfieldPageTableNext');
+		$overrides = $inputfieldPtn->getTemplateOverrides();
+		$outdated = array_filter($overrides, function($override) { return $override['outdated']; });
+
+		/** @var InputfieldMarkup $field */
+		$field = $modules->get('InputfieldMarkup');
+		$field->label = $this->_('Template overrides');
+		$field->icon = count($outdated) ? 'warning' : 'files-o';
+		$field->collapsed = count($outdated) ? Inputfield::collapsedNo : Inputfield::collapsedYes;
+		$field->description = $this->_('Files in /site/templates/PageTableNext/ replace the files of the module. Each file has a revision ("@ptn-template" in its docblock); a copy with a lower revision misses changes of the module. Merge the changes and raise the revision in your copy.');
+		$field->notes = $this->_('Often a hook is enough and nothing has to be copied: PageTableNext::getContentElementTitle / getContentElementTitlePostfix (label and additional info), InputfieldPageTableNext::getContentElementActions (actions), InputfieldPageTableNext::getPreviewStylesheets (stylesheets of the preview), JS event "ptn:preview-loaded" (scripts in the preview). See the README.');
+
+		if(!count($overrides)) {
+			$field->value = '<p class="description">' . $this->_('No template files are overridden.') . '</p>';
+			return $field;
+		}
+
+		$rows = '';
+		foreach($overrides as $override) {
+			$status = $override['outdated']
+				? "<span class='uk-text-warning'><i class='fa fa-fw fa-warning'></i> " . $this->_('outdated') . '</span>'
+				: "<span class='uk-text-success'><i class='fa fa-fw fa-check'></i> " . $this->_('up to date') . '</span>';
+			$rows .= '<tr>'
+				. '<td><code>' . $sanitizer->entities($override['file']) . '</code></td>'
+				. '<td>' . (int) $override['revision'] . ' / ' . (int) $override['moduleRevision'] . '</td>'
+				. "<td>$status</td>"
+				. '</tr>';
+		}
+
+		$out = '';
+		if(count($outdated)) $out .= "<div class='uk-alert uk-alert-warning' uk-alert><p>"
+			. $this->_('Some overridden template files are outdated. Compare them with the files in /site/modules/PageTableNext/templates/.')
+			. '</p></div>';
+
+		$out .= "<table class='uk-table uk-table-small uk-table-divider AdminDataTable'>"
+			. '<thead><tr><th>' . $this->_('File') . '</th><th>' . $this->_('Revision (copy / module)') . '</th><th>' . $this->_('Status') . '</th></tr></thead>'
+			. "<tbody>$rows</tbody></table>";
+
+		$field->value = $out;
+		return $field;
 	}
 }

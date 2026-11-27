@@ -48,3 +48,26 @@ Copy,Kopieren,,site/modules/PageTableNext/templates/ptn-content.php,5fb63579fc98
 "Abort copy",Abbrechen,,site/modules/PageTableNext/templates/ptn-content.php,9f5342fb511930de5c8837ed177acc0e
 Edit,Bearbeiten,,site/modules/PageTableNext/templates/ptn-content.php,7dce122004969d56ae2e0245cb754d35
 Delete,Löschen,,site/modules/PageTableNext/templates/ptn-content.php,f2a6c498fb90ee345d997f888fce3b18
+"Expand all","Alle ausklappen",,site/modules/PageTableNext/InputfieldPageTableNext.module,d0aac4ce1ac97df2b4c6e456bbe3a061
+"Collapse all","Alle einklappen",,site/modules/PageTableNext/InputfieldPageTableNext.module,ab3cc3868af33a9eb61a93bd0adec2a0
+"Hide unpublished","Unveröffentlichte ausblenden",,site/modules/PageTableNext/InputfieldPageTableNext.module,6a4d02c3e7398c688b902c9c67f0efb1
+"Show unpublished","Unveröffentlichte einblenden",,site/modules/PageTableNext/InputfieldPageTableNext.module,b7459b65526ab5e7d6d8272206809c8f
+Public/Unpublish,Veröffentlichen/Unveröffentlichen,,site/modules/PageTableNext/InputfieldPageTableNext.module,e7260fe367c494b2f7c89ecb7ef26e0a
+Copy,Kopieren,,site/modules/PageTableNext/InputfieldPageTableNext.module,5fb63579fc981698f97d55bfecb213ea
+Insert copy,Kopie einfügen,,site/modules/PageTableNext/InputfieldPageTableNext.module,b03bdb87545a78cb732b7a6433380192
+Abort copy,Abbrechen,,site/modules/PageTableNext/InputfieldPageTableNext.module,9f5342fb511930de5c8837ed177acc0e
+Edit,Bearbeiten,,site/modules/PageTableNext/InputfieldPageTableNext.module,7dce122004969d56ae2e0245cb754d35
+Delete,Löschen,,site/modules/PageTableNext/InputfieldPageTableNext.module,f2a6c498fb90ee345d997f888fce3b18
+This content element could not be rendered.,Dieses Inhaltselement konnte nicht dargestellt werden.,,site/modules/PageTableNext/InputfieldPageTableNext.module,c4bd9c7e856f3bd5429948ade28fff91
+"Outdated template overrides found (%s). Compare them with the files in /site/modules/PageTableNext/templates/ or replace them with hooks, see the %s.","Veraltete Template-Overrides gefunden (%s). Vergleichen Sie sie mit den Dateien in /site/modules/PageTableNext/templates/ oder ersetzen Sie sie durch Hooks, siehe %s.",,site/modules/PageTableNext/PageTableNext.module,369b91a50ade0dc3b0e4cabfcc7126d4
+module settings,Moduleinstellungen,,site/modules/PageTableNext/PageTableNext.module,6d8fba3e59db49101141459569cce6d6
+Template overrides,Template-Overrides,,site/modules/PageTableNext/PageTableNextConfig.php,5c0dc48c5c0aa335b44b117124fc87bc
+"Files in /site/templates/PageTableNext/ replace the files of the module. Each file has a revision (""@ptn-template"" in its docblock); a copy with a lower revision misses changes of the module. Merge the changes and raise the revision in your copy.",Dateien in /site/templates/PageTableNext/ ersetzen die Dateien des Moduls. Jede Datei hat eine Revision („@ptn-template“ im Docblock); einer Kopie mit niedrigerer Revision fehlen Änderungen des Moduls. Übernehmen Sie die Änderungen und erhöhen Sie die Revision in Ihrer Kopie.,,site/modules/PageTableNext/PageTableNextConfig.php,42f3943078ea96e583f2f9c418350d75
+"Often a hook is enough and nothing has to be copied: PageTableNext::getContentElementTitle / getContentElementTitlePostfix (label and additional info), InputfieldPageTableNext::getContentElementActions (actions), InputfieldPageTableNext::getPreviewStylesheets (stylesheets of the preview), JS event ""ptn:preview-loaded"" (scripts in the preview). See the README.","Oft reicht ein Hook und es muss nichts kopiert werden: PageTableNext::getContentElementTitle / getContentElementTitlePostfix (Bezeichnung und Zusatzinfos), InputfieldPageTableNext::getContentElementActions (Aktionen), InputfieldPageTableNext::getPreviewStylesheets (Stylesheets der Vorschau), JS-Event „ptn:preview-loaded“ (Scripts in der Vorschau). Siehe README.",,site/modules/PageTableNext/PageTableNextConfig.php,df162de6305649763738550b8ac1598f
+No template files are overridden.,Es werden keine Template-Dateien überschrieben.,,site/modules/PageTableNext/PageTableNextConfig.php,b467d77743aac84b36389af0d39be8d2
+outdated,veraltet,,site/modules/PageTableNext/PageTableNextConfig.php,62d38788968221ae35502ac33d1cf695
+up to date,aktuell,,site/modules/PageTableNext/PageTableNextConfig.php,a36e0009518b56341f9d60397564a91a
+Some overridden template files are outdated. Compare them with the files in /site/modules/PageTableNext/templates/.,Einige überschriebene Template-Dateien sind veraltet. Vergleichen Sie sie mit den Dateien in /site/modules/PageTableNext/templates/.,,site/modules/PageTableNext/PageTableNextConfig.php,58a87e446e69a59bd58b74c5b4038e0c
+File,Datei,,site/modules/PageTableNext/PageTableNextConfig.php,0b27918290ff5323bea1e3b78a9cf04e
+Revision (copy / module),Revision (Kopie / Modul),,site/modules/PageTableNext/PageTableNextConfig.php,9bf85e297e7b9d64d5793c10ac418282
+Status,Status,,site/modules/PageTableNext/PageTableNextConfig.php,ec53a8c4f07baed5d8825072c89799be
