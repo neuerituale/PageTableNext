@@ -110,6 +110,21 @@ foreach($contentElements as $contentElement) {
 }
 ```
 
+### Preview loading
+`Fields` > `ptn` > `Input` > `Preview loading`
+
+Like the dynamic loading of repeaters, the backend previews are loaded when they are needed:
+- **Load when a content element is opened** (default): the page loads without rendering the previews, a preview is requested via ajax the first time its content element is opened.
+- **Preload on hover**: additionally loads a preview when the pointer rests on a content element (150 ms), so opening is instant.
+- **Render all previews with the page**: the previous behaviour.
+
+The preview markup comes from `ptn-preview.php` (overridable like the other files). When a lazy preview has been inserted,
+`<ptn-content>` dispatches the event `ptn:preview-loaded` (bubbles, composed), e.g. to initialize Alpine in the shadow root:
+```js
+document.addEventListener('ptn:preview-loaded', e => Alpine.initTree(e.target.shadowRoot));
+```
+A customized `ptn-content.php` from an older version renders the previews with the page; move the preview part to `ptn-preview.php` to use lazy loading.
+
 ## Customize/override output files
 All files in the ```/site/modules/PageTableNext/templates/``` folder can be overwritten.
 Just create a folder in your templates directory ```/site/templates/PageTableNext```

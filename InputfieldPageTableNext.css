@@ -169,6 +169,27 @@ tr[data-isunpublished="true"] .ptn_label {
 	border-top: 1px solid var(--ptn-item-border);
 }
 
+/* lazy loaded preview */
+.ptn_collapse > [data-lazy]:not([data-loaded]) {
+	min-height: 2.5rem;
+}
+
+.ptn_collapse > [aria-busy="true"] {
+	opacity: .5;
+}
+
+tr.ptn-loading .ptn_meta {
+	cursor: progress;
+}
+
+tr.ptn-loading .ptn_toggle {
+	animation: ptn-pulse .8s ease-in-out infinite alternate;
+}
+
+@keyframes ptn-pulse {
+	to { opacity: .2; }
+}
+
 /* add links (like "Add New" of repeaters) */
 .InputfieldPageTableNextButtons {
 	display: flex;

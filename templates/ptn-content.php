@@ -14,6 +14,7 @@ namespace ProcessWire;
  * @global Page $page
  * @global User $user
  * @global InputfieldPageTableNext $ptn
+ * @global bool $lazy load the preview when the content element is opened
  *
  * @global Modules $modules
  * @global WireDateTime $datetime
@@ -97,19 +98,14 @@ $pageTableNext = $modules->get('PageTableNext');
 		</div>
 	</div>
 	<div class="ptn_collapse" style="display: none">
-		<ptn-content>
-			<template id="content">
-				<?php
-					$cssFilePath = $ptn->getFileLocation('content.css', 'paths');
-					$cssFileUrl = $ptn->getFileLocation('content.css', 'urls');
-					$cssFileUrl = $cssFileUrl . '?modified=' . filemtime($cssFilePath);
-					?>
-				<link rel="stylesheet" href="<?= $cssFileUrl; ?>">
-				<div class="backend" data-of="<?= $value->of(); ?>">
-					<?= $ptn->renderValueWrapper($page, $value); ?>
-				</div>
-			</template>
-		</ptn-content>
+		<?php if(!empty($lazy)) : ?>
+			<!-- loaded when opened (field setting "Preview loading"), see ptn-preview.php -->
+			<ptn-content data-lazy></ptn-content>
+		<?php else : ?>
+			<ptn-content>
+				<template id="content"><?= $ptn->renderPreview($value); ?></template>
+			</ptn-content>
+		<?php endif; ?>
 	</div>
 
 </div>

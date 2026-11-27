@@ -337,6 +337,20 @@ class PageTableNext extends WireData implements Module {
 		$page->of(false);
 		$page->get($field->name); // preload, fixes issue #518 with formatted version getting loaded when it shouldn't
 
+		// lazy loaded preview of one content element (InputfieldPageTableNext.js)
+		$previewID = (int) $input->get('ptnPreview');
+		if($previewID) {
+			$items = $page->get($field->name);
+			$item = $items instanceof PageArray ? $items->get("id=$previewID") : null;
+			$inputfield = $item && $item->id ? $field->getInputfield($page) : null;
+			if(!$inputfield instanceof InputfieldPageTableNext) {
+				http_response_code(404);
+				exit;
+			}
+			echo $inputfield->renderPreview($item);
+			exit;
+		}
+
 		// check for new item that should be added
 		$itemID = (int) $input->get('InputfieldPageTableAdd');
 		if($itemID) $inputfieldPageTableAjax->addItem($page, $field, $this->wire('pages')->get($itemID));

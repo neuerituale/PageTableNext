@@ -25,6 +25,18 @@ class PtnContent extends HTMLElement {
 			if(template) shadow.append(template.content);
 		})
 	}
+
+	/**
+	 * Set the preview markup (lazy loading)
+	 * @param {string|TrustedHTML} markup
+	 */
+	setContent(markup) {
+		const template = document.createElement('template');
+		template.innerHTML = markup;
+		this.shadowRoot.replaceChildren(template.content);
+		this.setAttribute('data-loaded', '');
+		this.dispatchEvent(new CustomEvent('ptn:preview-loaded', { bubbles: true, composed: true }));
+	}
 }
 
 if(!customElements.get('ptn-content')) customElements.define('ptn-content', PtnContent);
@@ -812,18 +824,41 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 
 			this.options.containerUrl = this.container.dataset.url;
 			this.fieldname = this.container.dataset.fieldname;
+			this.previewLoading = this.root.dataset.previewLoading || 'page';
 
 			this.initContentElements().initSortable().initAllowedTemplates();
 
 			const signal = this.abort.signal;
 			this.root.addEventListener('click', e => this.onClick(e), { signal });
 			document.addEventListener('ptn:update', () => this.update(), { signal });
+			if(this.previewLoading === 'hover') this.initPreviewPreload(signal);
 
 			this.update();
 
 			// event:create
 			if(util.isFunction(this.options.create)) this.options.create.call(this);
 			return true;
+		}
+
+		/**
+		 * Preload the preview of a content element when the pointer rests on it
+		 * @param {AbortSignal} signal
+		 */
+		initPreviewPreload(signal) {
+			let row = null;
+			let timer = null;
+			this.root.addEventListener('pointerover', e => {
+				const tr = e.target.closest ? e.target.closest('tr') : null;
+				if(tr === row) return;
+				row = tr;
+				clearTimeout(timer);
+				if(!tr) return;
+				timer = setTimeout(() => {
+					const contentElement = this.helper.getCEInstanceByElement(tr);
+					if(contentElement) contentElement.loadPreview();
+				}, 150);
+			}, { signal });
+			this.root.addEventListener('pointerleave', () => { clearTimeout(timer); row = null; }, { signal });
 		}
 
 		destroy() {
@@ -998,6 +1033,46 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 				.finally(() => { this.loading = false; });
 		}
 
+		/**
+		 * Does the preview still need to be loaded? (field setting "Preview loading")
+		 * @returns {boolean}
+		 */
+		get needsPreview() {
+			return !!(this.preview && this.preview.hasAttribute('data-lazy') && !this.preview.hasAttribute('data-loaded') && this.id > 0);
+		}
+
+		/**
+		 * Load the preview via ajax (once)
+		 * @returns {Promise<void>}
+		 */
+		loadPreview() {
+			if(!this.needsPreview) return Promise.resolve();
+			if(this.previewPromise) return this.previewPromise;
+
+			const preview = this.preview;
+			const url = new URL(this.field.options.containerUrl, window.location.href);
+			url.searchParams.set('ptnPreview', this.id);
+			preview.setAttribute('aria-busy', 'true');
+
+			this.previewPromise = fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+				.then(r => {
+					if(!r.ok) throw new Error('HTTP ' + r.status);
+					return r.text();
+				})
+				.then(markup => {
+					if(util.isFunction(preview.setContent)) preview.setContent(ui.html(markup));
+					else (preview.shadowRoot || preview).innerHTML = ui.html(markup);
+					preview.setAttribute('data-loaded', '');
+				})
+				.catch(error => {
+					this.previewPromise = null;
+					console.warn('PageTableNext: preview of #' + this.id + ' could not be loaded', error);
+				})
+				.finally(() => preview.removeAttribute('aria-busy'));
+
+			return this.previewPromise;
+		}
+
 		actionUncollapse() { return this.actionToggleCollapse(false); }
 
 		actionCollapse() { return this.actionToggleCollapse(true); }
@@ -1008,6 +1083,16 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 			// persist
 			store.set(this.collapseStorageKey(), this.collapsed);
 			if(!this.collapsed) setTimeout(() => window.dispatchEvent(new Event('resize')), 200);
+
+			// open after the preview has been loaded
+			if(!this.collapsed && this.needsPreview) {
+				this.el.classList.add('ptn-loading');
+				this.loadPreview().finally(() => {
+					this.el.classList.remove('ptn-loading');
+					this.update();
+				});
+				return this;
+			}
 
 			this.update();
 			return this;
@@ -1051,6 +1136,7 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 			el.setAttribute('data-deletable', o.deletable);
 
 			// collapse
+			if(!this.collapsed) this.loadPreview();
 			const icons = el.querySelectorAll('.ptn_label_icon');
 			util.slide(this.collapse, !this.collapsed, immediately ? 0 : 180);
 			util.show(icons[0], this.collapsed, 'inline-block');
@@ -1092,6 +1178,7 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 			o.deleteConfirm = data.deleteconfirm || '';
 
 			this.collapse = this.el.querySelector(o.collapseSelector);
+			this.preview = this.collapse ? this.collapse.querySelector('[data-lazy]') : null;
 			this.collapsed = store.get(this.collapseStorageKey()) !== 'false';
 
 			this.update(true);
