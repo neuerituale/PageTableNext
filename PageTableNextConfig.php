@@ -113,10 +113,28 @@ class PageTableNextConfig extends ModuleConfig
 			$url = ProcessPageLister::addSessionBookmark($id, $bookmark) . '&modal=inline&minimal=1';
 			$description = $this->_('These pages are no longer linked to a PageTableNext field.');
 
+			// CSP nonce of the admin theme (AdminThemeBridge)
+			$adminTheme = $this->wire()->adminTheme;
+			$nonce = $adminTheme && method_exists($adminTheme, 'nonceAttr') ? $adminTheme->nonceAttr() : '';
+
 			return "
 				<div class='description'>$description</div>
 				<iframe id='PageTableNextConfigPageLister' scrolling='no' style='width:100%; border: none;' src='$url'></iframe>
-				<script>$('#PageTableNextConfigPageLister').iFrameResize({ });</script>
+				<script$nonce>
+					// fit the (same origin) iframe to its content, no jQuery/iframe-resizer needed
+					(function(frame) {
+						if(!frame) return;
+						function observe() {
+							var doc = frame.contentDocument;
+							if(!doc || !doc.body) return;
+							var fit = function() { frame.style.height = doc.documentElement.scrollHeight + 'px'; };
+							fit();
+							if(window.ResizeObserver) new ResizeObserver(fit).observe(doc.body);
+						}
+						frame.addEventListener('load', observe);
+						if(frame.contentDocument && frame.contentDocument.readyState === 'complete' && frame.contentDocument.URL !== 'about:blank') observe();
+					})(document.getElementById('PageTableNextConfigPageLister'));
+				</script>
 			";
 		};
 		$field->icon = 'search';
