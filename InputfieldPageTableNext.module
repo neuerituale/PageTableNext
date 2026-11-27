@@ -136,6 +136,9 @@ class InputfieldPageTableNext extends InputfieldPageTable {
 				}
 				$out .= "</p>";
 			}
+
+			// custom element, initializes the field (InputfieldPageTableNext.js)
+			$out = "<ptn-field>$out</ptn-field>";
 		}
 
 		return $out;

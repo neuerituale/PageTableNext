@@ -1,4 +1,21 @@
+/**
+ * InputfieldPageTableNext
+ *
+ * Vanilla JS, jQuery is not required. Everything that belongs to the admin theme (modal, confirm,
+ * alert, sorting) goes through PageTableNext.ui: AdminThemeBridge's services when available
+ * (Bridge.dialog, Bridge.sortable, Bridge.confirm), otherwise the ProcessWire core ones
+ * (pwModalWindow, jQuery UI sortable, ProcessWire.confirm/alert).
+ *
+ * COPYRIGHT NOTICE
+ * Copyright (c) 2025 Neue Rituale GbR
+ * @author NR <code@neuerituale.com>
+ * @license MIT
+ */
 
+/**
+ * Content element preview, rendered into its own shadow DOM.
+ * Can be extended, see README "Extend Custom Element".
+ */
 class PtnContent extends HTMLElement {
 	constructor() {
 		super();
@@ -10,1017 +27,1111 @@ class PtnContent extends HTMLElement {
 	}
 }
 
-// custom element
-// move content to shadow-dom
-customElements.define('ptn-content', PtnContent);
+if(!customElements.get('ptn-content')) customElements.define('ptn-content', PtnContent);
 
-/**
- * InputfieldPageTableNext
- */
-(function($, window, document, undefined) {
+(function(window, document) {
 	'use strict';
 
+	const PageTableNext = window.PageTableNext = window.PageTableNext || {};
+
 	/**
-	 * InputfieldPageTableNext
+	 * Custom actions for content elements: PageTableNext.actions.actionMyaction = function(params, event) {}
+	 * (alias: jQuery.InputfieldPageTableNextContentElementCustomActions)
 	 */
-	$.InputfieldPageTableNext = function(el, options) {
+	PageTableNext.actions = PageTableNext.actions || {};
 
-		const self = this;
+	/**
+	 * Custom actions for the field (alias: jQuery.InputfieldPageTableNextCustomAction)
+	 */
+	PageTableNext.fieldActions = PageTableNext.fieldActions || {};
 
-		const defaults = {
-			containerSelector: '.InputfieldPageTableContainer',
-			tableSelector: '.InputfieldPageTableContainer table',
+	/** @type {WeakMap<Element, Field|ContentElement>} */
+	const instances = new WeakMap();
 
-			actionAddSelector: '.InputfieldPageTableAdd',
-			contentElementSelector: 'table tr',
-			actionUnpubSelector: '.ptn_actions_unpub',
-			actionEditSelector: '.ptn_actions_edit',
-			actionDeleteSelector: '.ptn_actions_delete',
-			actionCopySelector: '.ptn_actions_copy',
-			actionUncopySelector: '.ptn_actions_uncopy',
-			actionInsertSelector: '.ptn_actions_insert',
-			actionCustomSelector: '.ptn_actions_custom',
-			actionToggleCollapseSelector: '.ptn_meta',
-			emptymessageSelector: '.ptn_emptymessage',
+	/* ============================================================== Utilities */
 
-			containerUrl: '',
-			sortFieldSelector: '.InputfieldPageTableSort',
+	const store = {
+		get(key) { try { return window.sessionStorage.getItem(key); } catch(e) { return null; } },
+		set(key, value) { try { window.sessionStorage.setItem(key, value); } catch(e) { /**/ } },
+		remove(key) { try { window.sessionStorage.removeItem(key); } catch(e) { /**/ } },
+	};
 
-			// events
-			create: function(){},
-			open: function(){}
+	const util = {
 
-		};
+		isObject: item => !!item && typeof item === 'object' && !Array.isArray(item),
 
-		self.options = $.extend({}, defaults, options);
-		self.$context = $(el);
+		isFunction: obj => typeof obj === 'function',
 
-		const helper = {
-
-			/**
-			 * Is Object
-			 * @param item
-			 * @returns {boolean}
-			 */
-			isObject: function (item) { return (item && typeof item === 'object' && !Array.isArray(item)); },
-
-			/**
-			 * Is Function
-			 * @param obj
-			 * @returns {boolean}
-			 */
-			isFunction: function(obj) { return typeof obj === 'function' || false; },
-
-			/**
-			 * Test content element
-			 * @param ce
-			 * @returns {boolean}
-			 */
-			isContentElement: function(ce) {
-				return (ce instanceof $.InputfieldPageTableNextContentElement) && ce.id > 0;
-			},
-
-			/**
-			 * Capitalize string
-			 * @param str
-			 * @returns {string}
-			 */
-			ucFirst: function(str){ return str.charAt(0).toUpperCase() + str.slice(1)},
-
-			/**
-			 * Find content element instance by event
-			 * @param e
-			 * @returns {$.InputfieldPageTableNextContentElement|null}
-			 */
-			getCEInstanceByEvent: function(e) {
-				const $contentElementContext = $(e.currentTarget).closest(self.options.contentElementSelector)
-				return this.getCEInstanceByElement($contentElementContext);
-			},
-
-			/**
-			 * Get instance from element
-			 * @param el
-			 * @returns {$.InputfieldPageTableNextContentElement|jQuery|null}
-			 */
-			getCEInstanceByElement(el) {
-				const instance = $(el).data('inputfieldPageTableNextContentElement');
-				return instance && helper.isObject(instance) ? instance : null;
-			},
-
-			/**
-			 * Copy buttons to iFrame context
-			 * @param $frame
-			 * @param selector
-			 */
-			copyButtonsToIframeContext: function($frame, selector = '[type=submit]') {
-				const buttons = [];
-
-				$frame.contents().find(selector).each(function() {
-
-					const $button = $(this);
-					const text = $button.text();
-					let skip = false;
-
-					// avoid duplicate buttons
-					for(let i = 0; i < buttons.length; i++) {
-						if(buttons[i].text === text || text.length < 1) skip = true;
-					}
-
-					// add to buttons array
-					if(!skip) buttons.push({
-						'text': text,
-						'class': ($button.is('.ui-priority-secondary') ? 'ui-priority-secondary' : ''),
-						'click': function() {
-							if($frame.closeOnSave) $frame.closeOnSaveReady = true
-							$frame.closeOnSave = true
-							$button.click();
-						}
-					});
-
-					// hide original button
-					$button.hide();
-
-				});
-
-				$frame.setButtons(buttons);
-			},
-
-			/**
-			 * Add inputfieldPageTableNextContentElement to clipboard or clear
-			 * @param value
-			 * @param parent
-			 */
-			clipboard: function(value = null) {
-
-				// clear clipboard
-				sessionStorage.removeItem('ptn_clipboard_id');
-				sessionStorage.removeItem('ptn_clipboard_preview');
-				sessionStorage.removeItem('ptn_clipboard_template');
-
-				if(value && helper.isContentElement(value)) {
-					// save in session storage
-					sessionStorage.setItem('ptn_clipboard_id', value.id);
-					sessionStorage.setItem('ptn_clipboard_preview', this.getPreviewHTML(value));
-					sessionStorage.setItem('ptn_clipboard_template', value.template);
-				}
-
-				$(document).trigger('update.ptn');
-
-			},
-
-			/**
-			 * Build preview instance
-			 * @param instance
-			 * @param parent
-			 * @returns {string}
-			 */
-			getPreviewHTML: function(instance) {
-
-				const $preview = instance.$context.clone(false);
-				const parent = instance.getParent();
-
-				// insert in dom for correct display values ('inline-flex' on $.show())
-				parent.$table.find('tbody').append($preview);
-
-				$preview.attr('data-id', 0);
-				$preview.attr('data-template', 0);
-
-				$preview.attr('data-viewable', false);
-				$preview.attr('data-publishable', false);
-				$preview.attr('data-isUnpublished', true);
-				$preview.attr('data-editable', false);
-				$preview.attr('data-deletable', false);
-				$preview.attr('data-copyable', false);
-				$preview.attr('data-uncopyable', true);
-				$preview.attr('data-insertable', true);
-
-				$preview.attr('data-unpuburl', '');
-				$preview.attr('data-deleteurl', '');
-				$preview.attr('data-isCopy', true); // mark as copy
-				//previewInstance.$context.find('.ptn_label').append(' (copy)');
-
-				// init and prepare instance
-				$preview.inputfieldPageTableNextContentElement({parent: parent});
-				const previewInstance = $preview.data('inputfieldPageTableNextContentElement')
-
-				// remove collapsable area
-				previewInstance.$context.find(instance.options.collapseSelector).remove();
-				$preview.remove();
-
-				return previewInstance.$context[0].outerHTML;
-			}
-		};
+		ucFirst: str => str.charAt(0).toUpperCase() + str.slice(1),
 
 		/**
-		 * Init content elements
-		 * @returns {jQuery.InputfieldPageTableNext}
+		 * Read a data attribute as boolean ("", "0" and "false" are false)
+		 * @param value
+		 * @returns {boolean}
 		 */
-		self.initContentElements = function() {
-			self.$context
-				.find(self.options.contentElementSelector)
-				.inputfieldPageTableNextContentElement({parent: self})
-			;
-			return self;
-		};
+		toBool(value) {
+			if(typeof value === 'boolean') return value;
+			if(value === undefined || value === null) return false;
+			value = String(value).trim().toLowerCase();
+			return !(value === '' || value === '0' || value === 'false');
+		},
+
+		parseJSON(value, fallback = null) {
+			try { return JSON.parse(value); } catch(e) { return fallback; }
+		},
 
 		/**
-		 * @returns {jQuery.InputfieldPageTableNext}
+		 * Show or hide an element. Falls back to `display` if a stylesheet hides it.
+		 * @param {Element|null} el
+		 * @param {boolean} visible
+		 * @param {string} display
 		 */
-		self.initSortable = function() {
+		show(el, visible, display = 'inline-flex') {
+			if(!el) return;
+			el.style.display = visible ? '' : 'none';
+			if(visible && window.getComputedStyle(el).display === 'none') el.style.display = display;
+		},
 
-			self.$table.find('tbody').sortable({
+		showAll(root, selector, visible, display = 'inline-flex') {
+			root.querySelectorAll(selector).forEach(el => util.show(el, visible, display));
+		},
 
-				axis: 'y',
-
-				start: function(event, ui) {
-					// collapse while sorting
-					const contentElementInstance = helper.getCEInstanceByElement(ui.item.context);
-					if(helper.isObject(contentElementInstance) && !contentElementInstance.collapsed) {
-						contentElementInstance._uncollapseOnStop = true;
-						contentElementInstance.collapsed = true;
-						contentElementInstance.update(true);
-					}
-				},
-
-				stop: function(event, ui) {
-					// uncollapse on stop sorting
-					const contentElementInstance = helper.getCEInstanceByElement(ui.item.context);
-					if(helper.isObject(contentElementInstance) && contentElementInstance._uncollapseOnStop) {
-						delete contentElementInstance._uncollapseOnStop;
-						contentElementInstance.collapsed = false;
-						contentElementInstance.update(true);
-					}
-				},
-
-				update: function(e, ui) {
-					self.$table.closest('.Inputfield').trigger('sorted', [ ui.item ]);
-					self.updateSorting();
-				}
-			});
-
-			return self;
-		}
+		isShown: el => !!el && window.getComputedStyle(el).display !== 'none',
 
 		/**
-		 * Update allowed template ids
-		 * @returns {jQuery.InputfieldPageTableNext}
+		 * Slide an element open or closed (like jQuery slideDown/slideUp)
+		 * @param {HTMLElement|null} el
+		 * @param {boolean} open
+		 * @param {number} duration
+		 * @param {string} display
 		 */
-		self.initAllowedTemplates = function() {
-			self.allowedTemplates = [];
-			self.$context.find(self.options.actionAddSelector).each(function(index, el) {
-				const url = new URL(el.dataset.url, window.location.origin);
-				if(url.searchParams.has('template_id'))
-					self.allowedTemplates.push( parseInt(url.searchParams.get('template_id')) )
-			});
-			return self;
-		};
+		slide(el, open, duration = 180, display = 'block') {
+			if(!el) return;
 
-		/**
-		 * Update sorting field
-		 * @returns {jQuery.InputfieldPageTableNext}
-		 */
-		self.updateSorting = function() {
-			const ids = self.getContentElements({ onlyIds: true, includeDeleted: true, includeCopies: true })
-			self.$sortField.val(ids.join('|'));
-			return self;
-		}
-
-		/**
-		 * Get all instances of content elements
-		 * @returns {*[]}
-		 */
-		self.getContentElements = function(options = {}) {
-
-			const defaults = {
-				includeDeleted: false,
-				includeCopies: false,
-				onlyIds: false,
-			};
-
-			options = $.extend({}, defaults, options);
-
-			let instances = [];
-			self.$context.find(self.options.contentElementSelector).each(function(index, el) {
-				const instance = helper.getCEInstanceByElement(el);
-
-				// skip invalid
-				if(!helper.isObject(instance)) return;
-
-				// skip copies
-				if(!options.includeCopies && !instance.id) return;
-
-				// skip deleted if configured
-				if(instance.options.isDeleted && !options.includeDeleted) return;
-				instances.push(instance);
-			});
-
-			// Only ids
-			if(options.onlyIds) {
-				instances = instances.map(function(item) { return item.id; })
+			if(el._ptnAnimation) {
+				if(el._ptnAnimationOpen === open) return; // already on its way
+				el._ptnAnimation.cancel();
 			}
 
-			return instances;
-		};
+			if(open === util.isShown(el)) return;
 
-		/**
-		 * Handle actions
-		 * @param e
-		 * @param action
-		 * @param params
-		 * @returns {Promise<never>|*}
-		 */
-		self.handleAction = function(e, action, params = undefined){
-
-			// allow cmd/ctrl+click to open a real link natively (e.g. in a new tab)
-			const $target = $(e.currentTarget).closest('a[href]');
-			const href = $target.attr('href');
-			if((e.metaKey || e.ctrlKey) && href && href !== '#') {
-				e.stopPropagation();
-				return; // let the browser handle the link
+			if(!duration || !el.animate) {
+				el.style.display = open ? display : 'none';
+				return;
 			}
 
-			e.preventDefault();
-			e.stopPropagation();
+			if(open) el.style.display = display;
+			const height = el.scrollHeight;
+			const overflow = el.style.overflow;
+			el.style.overflow = 'hidden';
 
-			const contentElementInstance = helper.getCEInstanceByEvent(e);
-			const actionName = helper.ucFirst(action);
-
-			if(contentElementInstance && helper.isFunction(contentElementInstance['action' + actionName])) {
-				return contentElementInstance['action' + actionName].call(self, params, e);
-			} else {
-				console.info('ContentElementInstance has no action with name: "action' + actionName + '"')
-				return Promise.reject();
-			}
-		};
-
-		/**
-		 * Call custom action
-		 * register first in $.InputfieldPageTableNextContentElementCustomActions.actionMyaction = function(e, params) {}
-		 * @param e
-		 * @returns {Promise<never>|*}
-		 */
-		self.handleCustomAction = function(e) {
-
-			const data = $(e.currentTarget).data('actioncustom');
-			const customActions = $.InputfieldPageTableNextContentElementCustomActions;
-
-			// action name not exists
-			if(!data.name) {
-				console.info('Missing name property in "data-actioncustom".');
-				return Promise.reject();
-			}
-
-			const actionName = 'action' + helper.ucFirst(data.name);
-			if(customActions.hasOwnProperty(actionName) && helper.isFunction(customActions[actionName])) {
-
-				// prevents
-				if(data?.prevents ?? true) {
-					e.preventDefault();
-					e.stopPropagation();
-				}
-
-				// call
-				return customActions[actionName].call(
-					helper.getCEInstanceByEvent(e),
-					data?.params ?? undefined,
-					e
-				);
-			} else {
-				console.info('Missing action "'+actionName+'" in "$.InputfieldPageTableNextContentElementCustomActions"');
-				return Promise.reject();
-			}
-
-		}
-
-		/**
-		 * Add new content element
-		 * @param e
-		 * @returns {Promise<unknown>}
-		 */
-		self.handleAdd = function(e) {
-			return new Promise(function(resolve, reject) {
-				const url = e.currentTarget.dataset.url;
-
-				self.dialog(url, function($iframe) {
-
-					// add modal page id
-					const url = new URL(self.options.containerUrl)
-					if($iframe.modalPageId > 0) url.searchParams.append('InputfieldPageTableAdd', $iframe.modalPageId)
-
-					self.reload(url);
-					resolve();
-				})
-			});
-		}
-
-		/**
-		 * Reload content element table
-		 * update sorting
-		 * @param url
-		 */
-		self.reload = function(url = undefined) {
-			return new Promise(function(resolve, reject) {
-
-				// Prepare url and add sorting
-				if(url === undefined) url = self.options.containerUrl;
-				if(!(url instanceof URL)) url = new URL(url.toString());
-				const ids = self.getContentElements({ onlyIds: true, includeDeleted: true, includeCopies: true })
-				if(ids.length) url.searchParams.append('InputfieldPageTableSort', ids.join(','))
-
-				// reload
-				fetch(url, {
-					method: 'GET',
-					headers: {
-						'X-Requested-With': 'XMLHttpRequest'
-					}
-				})
-					.then(r => r.text() )
-					.then(data => {
-						self.$container.html(data);
-
-						// Update table & sortfield
-						self.$table = self.$context.find(self.options.tableSelector);
-						self.$sortField = self.$context.find(self.options.sortFieldSelector);
-						self.$emptymessage = self.$context.find(self.options.emptymessageSelector);
-
-						self.$container.find(".Inputfield").trigger('reloaded', ['InputfieldPageTable']);
-						self.initContentElements().initSortable().update();
-						resolve();
-					})
-					.catch(function(e) { reject(e); })
-				;
-
-			});
-		};
-
-		/**
-		 * Update table
-		 * Show/hide copied preview
-		 */
-		self.update = function() {
-
-			// remove copied preview
-			self.$table.find('tbody [data-isCopy]').remove();
-
-			// show/hide copied preview
-			const copiedId = parseInt( sessionStorage.getItem('ptn_clipboard_id') );
-			const templateId = parseInt( sessionStorage.getItem('ptn_clipboard_template') );
-			if(copiedId > 0 && self.allowedTemplates.includes(templateId)) {
-
-				// show preview
-				const $preview = $( sessionStorage.getItem('ptn_clipboard_preview') );
-				self.$table.find('tbody').append($preview);
-				$preview.inputfieldPageTableNextContentElement({ parent: self })
-
-			}
-
-			// show hide empty message
-			const instances = self.getContentElements();
-			self.$emptymessage.toggle(!instances.length);
-
-			// update instances
-			instances.forEach(function(instance) { instance.update() });
-
-		};
-
-		/**
-		 * Init the Program
-		 */
-		self.init = function() {
-
-			self.$container = self.$context.find(self.options.containerSelector);
-			self.options.containerUrl = self.$container[0].dataset.url;
-			self.fieldname = self.$container[0].dataset.fieldname;
-			self.$table = self.$context.find(self.options.tableSelector);
-			self.$sortField = self.$context.find(self.options.sortFieldSelector);
-			self.$emptymessage = self.$context.find(self.options.emptymessageSelector);
-			self.allowedTemplates = [];
-
-			self.initContentElements().initSortable().initAllowedTemplates();
-
-			self.$context.on('click', self.options.actionAddSelector, function(e){ return self.handleAdd(e) } );
-			self.$context.on('click', self.options.actionUnpubSelector, function(e){ return self.handleAction(e,'unpub')} );
-			self.$context.on('click', self.options.actionEditSelector, function(e){ return self.handleAction(e,'edit')} );
-			self.$context.on('click', self.options.actionDeleteSelector, function(e){ return self.handleAction(e,'delete')} );
-
-			self.$context.on('click', self.options.actionToggleCollapseSelector, function(e){ return self.handleAction(e,'toggleCollapse')} );
-			self.$context.on('click', self.options.actionCopySelector, function(e){ return self.handleAction(e, 'copy')} );
-			self.$context.on('click', self.options.actionUncopySelector, function(e){ return self.handleAction(e, 'uncopy')} );
-			self.$context.on('click', self.options.actionInsertSelector, function(e){ return self.handleAction(e, 'insert')} );
-			self.$context.on('click', self.options.actionCustomSelector, function(e){ return self.handleCustomAction(e)} );
-
-			$(document).on('update.ptn', function() { self.update(); })
-			self.update();
-
-			// event:create
-			self.options.create.call(self);
-
-			return self;
-		};
-
-		/**
-		 * Open dialog for add or edit content elements
-		 * @param url
-		 * @param onClose
-		 */
-		self.dialog = function (url, onClose = null) {
-
-			// iFrame
-			const $iframe = pwModalWindow(
-				url,
-				{
-					close: function () {
-						if(helper.isFunction(onClose)) onClose.call(this, $iframe);
-					}
-				},
-				'large'
+			const animation = el.animate(
+				open
+					? [{ height: '0px' }, { height: height + 'px' }]
+					: [{ height: height + 'px' }, { height: '0px' }],
+				{ duration, easing: 'ease' }
 			);
-			$iframe.css('opacity', 0);
-			$iframe.closeOnSaveReady = false;
-			$iframe.modalPageId = 0;
+			el._ptnAnimation = animation;
+			el._ptnAnimationOpen = open;
 
-			setTimeout(function() { $iframe.css('opacity', 1); }, 1000) // fallback
-			$iframe.on('load', function() {
-
-				const $iframeContents = $iframe.contents();
-
-				// copy buttons and hide things we don't need in a modal context
-				helper.copyButtonsToIframeContext($iframe, '#content form button.ui-button[type=submit]');
-				$iframeContents.find('#wrap_Inputfield_template, #wrap_template, #wrap_parent_id').hide();
-				$iframeContents.find('#breadcrumbs ul.nav, #_ProcessPageEditDelete, #_ProcessPageEditChildren').hide();
-
-				// Close magic
-				$iframe.closeOnSave = $iframeContents.find('#ProcessPageAdd').length === 0;
-
-				// Find page id
-				$iframe.modalPageId = parseInt($iframeContents.find('#Inputfield_id').val());
-
-				// Close
-				if(
-					$iframe.closeOnSave &&
-					$iframe.closeOnSaveReady &&
-					$iframeContents.find(".NoticeError, .NoticeWarning, .ui-state-error").length === 0
-				) {
-
-					// Support for Module Notifications
-					if(typeof Notifications != "undefined") {
-
-						const messages = [];
-						$iframeContents.find(".NoticeMessage").each(function() {
-							messages[messages.length] = $(this).text();
-						});
-
-						if(messages.length > 0) setTimeout(function() {
-							for(var i = 0; i < messages.length; i++) Notifications.message(messages[i]);
-						}, 500);
-					}
-
-					// close dialog
-					$iframe.dialog('close');
-
-					return;
-				}
-
-				// show content
-				$iframe.css('opacity', 1);
-			});
-		}
+			const done = () => {
+				el.style.overflow = overflow;
+				if(el._ptnAnimation === animation) el._ptnAnimation = null;
+			};
+			animation.onfinish = () => { if(!open) el.style.display = 'none'; done(); };
+			animation.oncancel = done;
+		},
 
 		/**
-		 * Get Helper
-		 * @returns {{isObject: (function(*)), copyButtonsToIframeContext: helper.copyButtonsToIframeContext, isFunction: (function(*)), isContentElement: (function(*)), ucFirst: (function(*)), getPreviewHTML: (function(*): string), getCEInstanceByEvent: (function(*): jQuery.InputfieldPageTableNextContentElement|jQuery|null), clipboard: helper.clipboard, getCEInstanceByElement(*): (jQuery.InputfieldPageTableNextContentElement|jQuery|null)}}
+		 * Dispatch a bubbling native event (jQuery handlers receive it too)
 		 */
-		self.getHelper = function() { return helper };
-
-		// run
-		self.init();
-	};
-
-	/**
-	 * Custom Actions
-	 * @type {{}}
-	 */
-	$.InputfieldPageTableNextCustomAction = {};
-
-	/**
-	 * Extend jQuery
-	 * @param options
-	 * @returns {*}
-	 */
-	$.fn.inputfieldPageTableNext = function(options) {
-
-		// each element
-		return this.each(function() {
-			if(undefined == $(this).data('inputfieldPageTableNext')) {
-				$(this).data('inputfieldPageTableNext', new $.InputfieldPageTableNext(this, options));
-			}
-		});
-
-	};
-
-}(jQuery, window, window.document));
-
-/**
- * InputfieldPageTableNextContentElement
- */
-(function($, window, document, undefined) {
-	'use strict';
-
-	/**
-	 * InputfieldPageTableNext
-	 */
-	$.InputfieldPageTableNextContentElement = function(el, options) {
-
-		const self = this;
-		const parent = options.parent;
-		const helper = {
-
-			/**
-			 * Build query data with token
-			 * @param data
-			 * @returns {*}
-			 */
-			buildQueryData: function (data = {}) {
-				const post_token = $('._post_token').first();
-				const token_name = post_token.attr('name');
-				const token_value = post_token.attr('value');
-
-				data = $.extend({}, data);
-				data[token_name] = token_value
-				return data;
-			},
-
-			/**
-			 * Get storage key for persisting collapse state
-			 * @returns {string}
-			 */
-			collapseStorageKey: function() {
-				return 'ptn_collapsed_' + self.id
-			},
-		};
-
-		const defaults = {
-
-			collapseSelector: '.ptn_collapse',
-
-			isLoading: false,
-			viewable: false,
-			publishable: false,
-			editable: false,
-			deletable: false,
-
-			copyable: false,
-			insertable: false,
-			uncopyable: false,
-
-			isUnpublished: false,
-			//isHidden: false,
-			isDeleted: false,
-			//isTrash: false,
-
-			unpubUrl: '',
-			deleteConfirm: '',
-		};
-
-		self.options = $.extend({}, defaults, options);
-		self.$context = $(el);
-		self.id = 0;
-		self.collapsed = true;
+		emit(el, type, detail = undefined) {
+			if(el) el.dispatchEvent(new CustomEvent(type, { bubbles: true, detail }));
+		},
 
 		/**
-		 * Unpub a content element
-		 * @param status
-		 * @returns {Promise<unknown>|Promise<void>}
+		 * CSRF token of the current admin form
+		 * @returns {Object}
 		 */
-		self.actionUnpub = function(status) {
+		postToken() {
+			const input = document.querySelector('input._post_token');
+			return input && input.name ? { [input.name]: input.value } : {};
+		},
 
-			if(status === self.options.isUnpublished || !self.options.publishable) return Promise.reject();
-			if(status === undefined) status = !self.options.isUnpublished;
-
-			const data = helper.buildQueryData({
-				action: status ? 'unpub' : 'pub',
-				id: self.id
-			});
-
-			self.loading = true;
-			return fetch(self.options.unpubUrl, {
+		/**
+		 * POST form data (with CSRF token) and parse the JSON answer
+		 * @param {string} url
+		 * @param {Object} data
+		 * @returns {Promise<Object>}
+		 */
+		post(url, data = {}) {
+			return fetch(url, {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
 					'X-Requested-With': 'XMLHttpRequest'
 				},
-				body: new URLSearchParams(data)
-			})
-				.then(r => r.json() )
-				.then(j => {
-					if(j.success) self.options.isUnpublished = j.action === 'unpub';
-				})
-				.finally(() => {
-					self.loading = false;
-					self.update();
-				})
+				body: new URLSearchParams(Object.assign({}, data, util.postToken()))
+			}).then(r => r.json());
+		},
+
+		/**
+		 * Run inline scripts of markup that was inserted with innerHTML
+		 * @param {Element} container
+		 */
+		runScripts(container) {
+			const theme = window.ProcessWireAdminTheme;
+			if(theme && util.isFunction(theme.runScripts)) return theme.runScripts(container);
+			container.querySelectorAll('script').forEach(old => {
+				const script = document.createElement('script');
+				Array.from(old.attributes).forEach(attr => script.setAttribute(attr.name, attr.value));
+				script.text = old.text;
+				old.replaceWith(script);
+			});
+		},
+
+		/**
+		 * Store an instance in jQuery's data store for backwards compatibility
+		 */
+		jqueryData(el, key, value) {
+			const $ = window.jQuery;
+			if($ && el) $.data(el, key, value);
+		},
+	};
+
+	PageTableNext.util = util;
+
+	/* ============================================================== Admin theme adapter */
+
+	const ui = PageTableNext.ui = {
+
+		/** @returns {Object|null} AdminThemeBridge runtime */
+		bridge() { return window.Bridge || null; },
+
+		/**
+		 * Markup for innerHTML (Trusted Types policy of the admin theme, if any)
+		 * @param {string} markup
+		 */
+		html(markup) {
+			const theme = window.ProcessWireAdminTheme;
+			return theme && theme.trusted && util.isFunction(theme.trusted.html) ? theme.trusted.html(markup) : markup;
+		},
+
+		/**
+		 * @param {string} message
+		 * @returns {Promise<boolean>}
+		 */
+		confirm(message) {
+			const bridge = ui.bridge();
+			if(bridge && util.isFunction(bridge.confirm)) return Promise.resolve(bridge.confirm(message)).then(Boolean);
+			if(window.ProcessWire && util.isFunction(window.ProcessWire.confirm)) {
+				return new Promise(resolve => window.ProcessWire.confirm(message, () => resolve(true), () => resolve(false)));
+			}
+			return Promise.resolve(window.confirm(message));
+		},
+
+		/**
+		 * @param {string} message
+		 */
+		alert(message) {
+			if(window.ProcessWire && util.isFunction(window.ProcessWire.alert)) return window.ProcessWire.alert(message);
+			window.alert(message);
+		},
+
+		/**
+		 * Show messages with the Notifications module (if installed)
+		 * @param {string[]} messages
+		 */
+		notify(messages) {
+			const notifications = window.Notifications;
+			if(!notifications || !util.isFunction(notifications.message) || !messages.length) return;
+			setTimeout(() => messages.forEach(message => notifications.message(message)), 500);
+		},
+
+		/**
+		 * Make the children of a list sortable
+		 * @param {HTMLElement} list
+		 * @param {{items?: string, start?: Function, stop?: Function, update?: Function}} options callbacks get the moved element
+		 * @returns {Promise<Function>} cleanup
+		 */
+		sortable(list, options = {}) {
+			const call = (name, item) => { if(util.isFunction(options[name])) options[name](item); };
+			const items = options.items || 'tr';
+			const noop = () => {};
+
+			const bridge = ui.bridge();
+			if(bridge && util.isFunction(bridge.sortable)) {
+				return Promise.resolve(bridge.sortable(list, {
+					items,
+					threshold: 4,
+					start: item => call('start', item),
+					stop: item => call('stop', item),
+					update: item => call('update', item),
+				})).then(cleanup => util.isFunction(cleanup) ? cleanup : noop);
+			}
+
+			const $ = window.jQuery;
+			if($ && $.fn && $.fn.sortable) {
+				const $list = $(list);
+				$list.sortable({
+					axis: 'y',
+					items: '> ' + items,
+					start: (e, u) => call('start', u.item[0]),
+					stop: (e, u) => call('stop', u.item[0]),
+					update: (e, u) => call('update', u.item[0]),
+				});
+				return Promise.resolve(() => { try { $list.sortable('destroy'); } catch(e) { /**/ } });
+			}
+
+			console.warn('PageTableNext: no sortable implementation found (Bridge.sortable or jQuery UI).');
+			return Promise.resolve(noop);
+		},
+
+		/**
+		 * Open a page add/edit screen in a modal
+		 * @param {string} url
+		 * @param {{source?: Element, onClose?: Function}} options onClose gets {pageId}
+		 */
+		modal(url, options = {}) {
+			const onClose = util.isFunction(options.onClose) ? options.onClose : () => {};
+			const bridge = ui.bridge();
+
+			if(bridge && bridge.dialog && util.isFunction(bridge.dialog.open)) {
+				let pageId = 0;
+				bridge.dialog.open(url, 'large', {
+					source: options.source,
+					buttons: '#content form button.ui-button[type=submit], #pw-content-body form button.ui-button[type=submit]',
+					errors: '.NoticeError, .NoticeWarning, .ui-state-error',
+					autoclose: (win, doc) => !doc.getElementById('ProcessPageAdd'),
+					onLoad: doc => {
+						doc.querySelectorAll(ui.modalHideSelector).forEach(el => {
+							((el.tagName === 'A' && el.closest('li')) || el).style.display = 'none';
+						});
+						pageId = ui.modalPageId(doc) || pageId;
+					},
+					onClose: () => onClose({ pageId }),
+				});
+				return;
+			}
+
+			if(util.isFunction(window.pwModalWindow) && window.jQuery) return ui.legacyModal(url, onClose);
+
+			window.open(url, '_blank');
+		},
+
+		modalHideSelector: '#wrap_Inputfield_template, #wrap_template, #wrap_parent_id, #breadcrumbs ul.nav, #_ProcessPageEditDelete, #_ProcessPageEditChildren',
+
+		modalPageId(doc) {
+			const input = doc.getElementById('Inputfield_id');
+			return input ? (parseInt(input.value, 10) || 0) : 0;
+		},
+
+		/**
+		 * pwModalWindow (jQuery UI dialog) of the classic admin themes
+		 * @param {string} url
+		 * @param {Function} onClose
+		 */
+		legacyModal(url, onClose) {
+			const $ = window.jQuery;
+			let pageId = 0;
+
+			const $iframe = window.pwModalWindow(url, { close: () => onClose({ pageId }) }, 'large');
+			$iframe.css('opacity', 0);
+			$iframe.closeOnSaveReady = false;
+			setTimeout(() => $iframe.css('opacity', 1), 1000); // fallback
+
+			$iframe.on('load', function() {
+				const doc = $iframe[0].contentDocument;
+				if(!doc) return $iframe.css('opacity', 1);
+
+				// copy buttons and hide things we don't need in a modal context
+				ui.legacyModalButtons($iframe, doc, '#content form button.ui-button[type=submit]');
+				doc.querySelectorAll(ui.modalHideSelector).forEach(el => { el.style.display = 'none'; });
+
+				// close magic
+				$iframe.closeOnSave = !doc.getElementById('ProcessPageAdd');
+				pageId = ui.modalPageId(doc) || pageId;
+
+				if($iframe.closeOnSave && $iframe.closeOnSaveReady && !doc.querySelector('.NoticeError, .NoticeWarning, .ui-state-error')) {
+					ui.notify(Array.from(doc.querySelectorAll('.NoticeMessage')).map(el => el.textContent));
+					$iframe.dialog('close');
+					return;
+				}
+
+				$iframe.css('opacity', 1);
+			});
+
+			return $iframe;
+		},
+
+		/**
+		 * Move the submit buttons of the modal page into the dialog button pane
+		 */
+		legacyModalButtons($iframe, doc, selector) {
+			const buttons = [];
+			doc.querySelectorAll(selector).forEach(button => {
+				const text = button.textContent;
+				if(text.length && !buttons.some(b => b.text === text)) {
+					buttons.push({
+						text,
+						'class': button.classList.contains('ui-priority-secondary') ? 'ui-priority-secondary' : '',
+						click: () => {
+							if($iframe.closeOnSave) $iframe.closeOnSaveReady = true;
+							$iframe.closeOnSave = true;
+							button.click();
+						}
+					});
+				}
+				button.style.display = 'none';
+			});
+			$iframe.setButtons(buttons);
+		},
+	};
+
+	/* ============================================================== Custom action lookup + jQuery aliases */
+
+	function findCustomAction(name, registry = 'actions') {
+		const own = PageTableNext[registry];
+		if(Object.prototype.hasOwnProperty.call(own, name) && util.isFunction(own[name])) return own[name];
+
+		// actions registered on a jQuery object that is not the alias (jQuery loaded later)
+		const $ = window.jQuery;
+		const legacy = $ && (registry === 'actions' ? $.InputfieldPageTableNextContentElementCustomActions : $.InputfieldPageTableNextCustomAction);
+		if(legacy && Object.prototype.hasOwnProperty.call(legacy, name) && util.isFunction(legacy[name])) return legacy[name];
+
+		return null;
+	}
+
+	function bindJqueryAliases() {
+		const $ = window.jQuery;
+		if(!$) return;
+		if(!$.InputfieldPageTableNextContentElementCustomActions) $.InputfieldPageTableNextContentElementCustomActions = PageTableNext.actions;
+		if(!$.InputfieldPageTableNextCustomAction) $.InputfieldPageTableNextCustomAction = PageTableNext.fieldActions;
+	}
+
+	bindJqueryAliases();
+	document.addEventListener('DOMContentLoaded', bindJqueryAliases);
+	document.addEventListener('pw-legacy-loaded', bindJqueryAliases);
+
+	/* ============================================================== Field */
+
+	class Field {
+
+		/**
+		 * @param {HTMLElement} root <ptn-field>
+		 * @param {Object} options
+		 */
+		constructor(root, options = {}) {
+			this.root = root;
+			this.el = root;
+			this.options = Object.assign({}, Field.defaults, options);
+			this.allowedTemplates = [];
+			this.abort = new AbortController();
+			this.sortableCleanup = null;
+			this.sortableToken = 0;
+
+			instances.set(root, this);
+			util.jqueryData(root.closest('.InputfieldPageTableNext') || root, 'inputfieldPageTableNext', this);
+
+			this.helper = this.buildHelper();
+			this.init();
+		}
+
+		// jQuery getters for backwards compatibility
+		get $context() { return window.jQuery ? window.jQuery(this.root) : undefined; }
+		get $container() { return window.jQuery ? window.jQuery(this.container) : undefined; }
+		get $table() { return window.jQuery ? window.jQuery(this.table) : undefined; }
+		get $sortField() { return window.jQuery ? window.jQuery(this.sortField) : undefined; }
+		get $emptymessage() { return window.jQuery ? window.jQuery(this.emptymessage) : undefined; }
+
+		get tbody() { return this.table ? (this.table.tBodies[0] || this.table) : null; }
+
+		buildHelper() {
+			const field = this;
+			const helper = {
+				isObject: util.isObject,
+				isFunction: util.isFunction,
+				ucFirst: util.ucFirst,
+
+				isContentElement: ce => (ce instanceof ContentElement) && ce.id > 0,
+
+				getCEInstanceByElement(el) {
+					if(el && el.jquery) el = el[0];
+					const instance = el ? instances.get(el) : null;
+					return instance instanceof ContentElement ? instance : null;
+				},
+
+				getCEInstanceByEvent(e) {
+					const target = e.currentTarget instanceof Element ? e.currentTarget : e.target;
+					return helper.getCEInstanceByElement(target && target.closest('tr'));
+				},
+
+				/**
+				 * Add a content element to the clipboard, or clear it
+				 * @param {ContentElement|null} value
+				 */
+				clipboard(value = null) {
+					store.remove('ptn_clipboard_id');
+					store.remove('ptn_clipboard_preview');
+					store.remove('ptn_clipboard_template');
+
+					if(value && helper.isContentElement(value)) {
+						store.set('ptn_clipboard_id', value.id);
+						store.set('ptn_clipboard_preview', helper.getPreviewHTML(value));
+						store.set('ptn_clipboard_template', value.template);
+					}
+
+					util.emit(document, 'ptn:update');
+				},
+
+				/**
+				 * Build the markup of the "insert copy" row
+				 * @param {ContentElement} instance
+				 * @returns {string}
+				 */
+				getPreviewHTML(instance) {
+					const preview = instance.el.cloneNode(true);
+
+					// insert in dom for correct display values
+					field.tbody.appendChild(preview);
+
+					preview.setAttribute('data-id', 0);
+					preview.setAttribute('data-template', 0);
+					preview.setAttribute('data-viewable', false);
+					preview.setAttribute('data-publishable', false);
+					preview.setAttribute('data-isunpublished', true);
+					preview.setAttribute('data-editable', false);
+					preview.setAttribute('data-deletable', false);
+					preview.setAttribute('data-copyable', false);
+					preview.setAttribute('data-uncopyable', true);
+					preview.setAttribute('data-insertable', true);
+					preview.setAttribute('data-unpuburl', '');
+					preview.setAttribute('data-deleteurl', '');
+					preview.setAttribute('data-iscopy', true); // mark as copy
+
+					// init and prepare instance
+					new ContentElement(preview, field);
+
+					// remove collapsable area
+					const collapse = preview.querySelector(instance.options.collapseSelector);
+					if(collapse) collapse.remove();
+					preview.remove();
+
+					return preview.outerHTML;
+				},
+			};
+			return helper;
+		}
+
+		getHelper() { return this.helper; }
+
+		/**
+		 * Find container, table, sort field and empty message
+		 */
+		refresh() {
+			const o = this.options;
+			this.container = this.root.querySelector(o.containerSelector);
+			this.table = this.root.querySelector(o.tableSelector);
+			this.sortField = this.root.querySelector(o.sortFieldSelector);
+			this.emptymessage = this.root.querySelector(o.emptymessageSelector);
+			return this;
+		}
+
+		initContentElements() {
+			this.root.querySelectorAll(this.options.contentElementSelector).forEach(row => {
+				if(!instances.has(row)) new ContentElement(row, this);
+			});
+			return this;
+		}
+
+		initSortable() {
+			if(this.sortableCleanup) { this.sortableCleanup(); this.sortableCleanup = null; }
+			const tbody = this.tbody;
+			if(!tbody) return this;
+
+			const token = ++this.sortableToken;
+			const instance = item => this.helper.getCEInstanceByElement(item);
+
+			ui.sortable(tbody, {
+				items: 'tr',
+				start: item => {
+					// collapse while sorting
+					const ce = instance(item);
+					if(ce && !ce.collapsed) {
+						ce._uncollapseOnStop = true;
+						ce.collapsed = true;
+						ce.update(true);
+					}
+				},
+				stop: item => {
+					// uncollapse on stop sorting
+					const ce = instance(item);
+					if(ce && ce._uncollapseOnStop) {
+						delete ce._uncollapseOnStop;
+						ce.collapsed = false;
+						ce.update(true);
+					}
+				},
+				update: item => {
+					util.emit(this.root.closest('.Inputfield'), 'sorted', item);
+					this.updateSorting();
+				},
+			}).then(cleanup => {
+				if(token !== this.sortableToken || this.destroyed) cleanup();
+				else this.sortableCleanup = cleanup;
+			});
+
+			return this;
+		}
+
+		initAllowedTemplates() {
+			this.allowedTemplates = [];
+			this.root.querySelectorAll(this.options.actionAddSelector).forEach(el => {
+				if(!el.dataset.url) return;
+				const url = new URL(el.dataset.url, window.location.href);
+				if(url.searchParams.has('template_id')) this.allowedTemplates.push(parseInt(url.searchParams.get('template_id'), 10));
+			});
+			return this;
+		}
+
+		updateSorting() {
+			const ids = this.getContentElements({ onlyIds: true, includeDeleted: true, includeCopies: true });
+			if(this.sortField) this.sortField.value = ids.join('|');
+			return this;
 		}
 
 		/**
-		 * Edit content element
+		 * @param {{includeDeleted?: boolean, includeCopies?: boolean, onlyIds?: boolean}} options
+		 * @returns {ContentElement[]|number[]}
+		 */
+		getContentElements(options = {}) {
+			options = Object.assign({ includeDeleted: false, includeCopies: false, onlyIds: false }, options);
+
+			const result = [];
+			this.root.querySelectorAll(this.options.contentElementSelector).forEach(row => {
+				const instance = this.helper.getCEInstanceByElement(row);
+				if(!instance) return;
+				if(!options.includeCopies && !instance.id) return;
+				if(instance.options.isDeleted && !options.includeDeleted) return;
+				result.push(options.onlyIds ? instance.id : instance);
+			});
+			return result;
+		}
+
+		/**
+		 * Call action{Name} on the content element of the clicked node
+		 */
+		handleAction(e, node, action, params = undefined) {
+
+			// allow cmd/ctrl+click to open a real link natively (e.g. in a new tab)
+			const link = node.closest('a[href]');
+			const href = link ? link.getAttribute('href') : '';
+			if((e.metaKey || e.ctrlKey) && href && href !== '#') {
+				e.stopPropagation();
+				return;
+			}
+
+			e.preventDefault();
+			e.stopPropagation();
+
+			const contentElement = this.helper.getCEInstanceByElement(node.closest('tr'));
+			const method = contentElement ? contentElement['action' + util.ucFirst(action)] : null;
+
+			if(!util.isFunction(method)) {
+				console.info('ContentElementInstance has no action with name: "action' + util.ucFirst(action) + '"');
+				return;
+			}
+
+			const result = method.call(contentElement, params, e);
+			if(result && util.isFunction(result.catch)) result.catch(() => {});
+			return result;
+		}
+
+		/**
+		 * Call a custom action, register it in PageTableNext.actions.actionMyaction = function(params, event) {}
+		 */
+		handleCustomAction(e, node) {
+			const data = util.parseJSON(node.dataset.actioncustom, {}) || {};
+
+			if(!data.name) {
+				console.info('Missing name property in "data-actioncustom".');
+				return;
+			}
+
+			const actionName = 'action' + util.ucFirst(data.name);
+			const action = findCustomAction(actionName);
+			if(!action) {
+				console.info('Missing action "' + actionName + '" in "PageTableNext.actions"');
+				return;
+			}
+
+			if(data.prevents ?? true) {
+				e.preventDefault();
+				e.stopPropagation();
+			}
+
+			const result = action.call(this.helper.getCEInstanceByElement(node.closest('tr')), data.params ?? undefined, e);
+			if(result && util.isFunction(result.catch)) result.catch(() => {});
+			return result;
+		}
+
+		/**
+		 * Add new content element
+		 */
+		handleAdd(e, node) {
+			e.preventDefault();
+			return new Promise(resolve => {
+				this.dialog(node.dataset.url, result => {
+					const url = new URL(this.options.containerUrl, window.location.href);
+					if(result.pageId > 0) url.searchParams.append('InputfieldPageTableAdd', result.pageId);
+					this.reload(url).then(resolve, resolve);
+				}, node.querySelector('button') || node);
+			});
+		}
+
+		/**
+		 * Open dialog for add or edit content elements
+		 * @param {string} url
+		 * @param {Function|null} onClose gets {pageId, modalPageId}
+		 * @param {Element|undefined} source
+		 */
+		dialog(url, onClose = null, source = undefined) {
+			ui.modal(url, {
+				source,
+				onClose: result => {
+					if(util.isFunction(onClose)) onClose.call(this, { pageId: result.pageId, modalPageId: result.pageId });
+				}
+			});
+		}
+
+		/**
+		 * Reload content element table and keep the current sorting
+		 * @param {URL|string|undefined} url
 		 * @returns {Promise<void>}
 		 */
-		self.actionEdit = function () {
-			return new Promise(function(resolve, reject) {
+		reload(url = undefined) {
+			if(url === undefined) url = this.options.containerUrl;
+			if(!(url instanceof URL)) url = new URL(url.toString(), window.location.href);
 
-				if(!self.options.editable) return reject();
+			const ids = this.getContentElements({ onlyIds: true, includeDeleted: true, includeCopies: true });
+			if(ids.length) url.searchParams.append('InputfieldPageTableSort', ids.join(','));
 
-				parent.dialog(self.options.editUrl, function() {
-					parent.reload();
-					resolve();
+			return fetch(url, { method: 'GET', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+				.then(r => r.text())
+				.then(data => {
+					this.container.innerHTML = ui.html(data);
+					util.runScripts(this.container);
+					this.refresh();
+					this.container.querySelectorAll('.Inputfield').forEach(el => util.emit(el, 'reloaded', 'InputfieldPageTable'));
+					this.initContentElements().initSortable().update();
 				});
+		}
 
+		/**
+		 * Update table, show/hide copied preview and empty message
+		 */
+		update() {
+			const tbody = this.tbody;
+			if(!tbody) return;
+
+			// remove copied preview
+			tbody.querySelectorAll('[data-iscopy]').forEach(el => el.remove());
+
+			// show copied preview
+			const copiedId = parseInt(store.get('ptn_clipboard_id'), 10);
+			const templateId = parseInt(store.get('ptn_clipboard_template'), 10);
+			const previewHTML = store.get('ptn_clipboard_preview');
+			if(copiedId > 0 && previewHTML && this.allowedTemplates.includes(templateId)) {
+				tbody.insertAdjacentHTML('beforeend', ui.html(previewHTML));
+				if(tbody.lastElementChild) new ContentElement(tbody.lastElementChild, this);
+			}
+
+			// show/hide empty message
+			const contentElements = this.getContentElements();
+			util.show(this.emptymessage, !contentElements.length, 'block');
+
+			// update instances
+			contentElements.forEach(instance => instance.update());
+		}
+
+		/**
+		 * Delegated click handling, in DOM order from the target up (like jQuery delegation)
+		 * @param {MouseEvent} e
+		 */
+		onClick(e) {
+			const o = this.options;
+			const handlers = [
+				[o.actionAddSelector, node => this.handleAdd(e, node)],
+				[o.actionUnpubSelector, node => this.handleAction(e, node, 'unpub')],
+				[o.actionEditSelector, node => this.handleAction(e, node, 'edit')],
+				[o.actionDeleteSelector, node => this.handleAction(e, node, 'delete')],
+				[o.actionToggleCollapseSelector, node => this.handleAction(e, node, 'toggleCollapse')],
+				[o.actionCopySelector, node => this.handleAction(e, node, 'copy')],
+				[o.actionUncopySelector, node => this.handleAction(e, node, 'uncopy')],
+				[o.actionInsertSelector, node => this.handleAction(e, node, 'insert')],
+				[o.actionCustomSelector, node => this.handleCustomAction(e, node)],
+			];
+
+			for(let node = e.target; node && node !== this.root; node = node.parentNode) {
+				if(node.nodeType !== 1) continue;
+				for(const [selector, handler] of handlers) {
+					if(!node.matches(selector)) continue;
+					// like jQuery: currentTarget is the matched element
+					Object.defineProperty(e, 'currentTarget', { configurable: true, get: () => node });
+					handler(node);
+					if(e.cancelBubble) return;
+				}
+			}
+		}
+
+		init() {
+			this.refresh();
+			if(!this.container) return false;
+
+			this.options.containerUrl = this.container.dataset.url;
+			this.fieldname = this.container.dataset.fieldname;
+
+			this.initContentElements().initSortable().initAllowedTemplates();
+
+			const signal = this.abort.signal;
+			this.root.addEventListener('click', e => this.onClick(e), { signal });
+			document.addEventListener('ptn:update', () => this.update(), { signal });
+
+			this.update();
+
+			// event:create
+			if(util.isFunction(this.options.create)) this.options.create.call(this);
+			return true;
+		}
+
+		destroy() {
+			this.destroyed = true;
+			this.abort.abort();
+			if(this.sortableCleanup) { this.sortableCleanup(); this.sortableCleanup = null; }
+			instances.delete(this.root);
+		}
+	}
+
+	Field.defaults = {
+		containerSelector: '.InputfieldPageTableContainer',
+		tableSelector: '.InputfieldPageTableContainer table',
+
+		actionAddSelector: '.InputfieldPageTableAdd',
+		contentElementSelector: 'table tr',
+		actionUnpubSelector: '.ptn_actions_unpub',
+		actionEditSelector: '.ptn_actions_edit',
+		actionDeleteSelector: '.ptn_actions_delete',
+		actionCopySelector: '.ptn_actions_copy',
+		actionUncopySelector: '.ptn_actions_uncopy',
+		actionInsertSelector: '.ptn_actions_insert',
+		actionCustomSelector: '.ptn_actions_custom',
+		actionToggleCollapseSelector: '.ptn_meta',
+		emptymessageSelector: '.ptn_emptymessage',
+
+		containerUrl: '',
+		sortFieldSelector: '.InputfieldPageTableSort',
+
+		// events
+		create: function() {},
+	};
+
+	/* ============================================================== Content element */
+
+	class ContentElement {
+
+		/**
+		 * @param {HTMLElement} el table row
+		 * @param {Field} field
+		 * @param {Object} options
+		 */
+		constructor(el, field, options = {}) {
+			this.el = el;
+			this.field = field;
+			this.options = Object.assign({}, ContentElement.defaults, options);
+			this.id = 0;
+			this.template = 0;
+			this.collapsed = true;
+			this.loading = false;
+
+			instances.set(el, this);
+			util.jqueryData(el, 'inputfieldPageTableNextContentElement', this);
+
+			this.init();
+		}
+
+		// jQuery getters for backwards compatibility
+		get $context() { return window.jQuery ? window.jQuery(this.el) : undefined; }
+		get $collapse() { return window.jQuery ? window.jQuery(this.collapse) : undefined; }
+
+		getParent() { return this.field; }
+
+		getHelper() {
+			return {
+				buildQueryData: (data = {}) => Object.assign({}, data, util.postToken()),
+				collapseStorageKey: () => this.collapseStorageKey(),
+			};
+		}
+
+		collapseStorageKey() { return 'ptn_collapsed_' + this.id; }
+
+		/**
+		 * Publish/unpublish
+		 * @param {boolean|undefined} status true = unpublish
+		 * @returns {Promise}
+		 */
+		actionUnpub(status) {
+			const o = this.options;
+			if(status === o.isUnpublished || !o.publishable) return Promise.reject();
+			if(status === undefined) status = !o.isUnpublished;
+
+			this.loading = true;
+			return util.post(o.unpubUrl, { action: status ? 'unpub' : 'pub', id: this.id })
+				.then(json => { if(json.success) o.isUnpublished = json.action === 'unpub'; })
+				.finally(() => {
+					this.loading = false;
+					this.update();
+				});
+		}
+
+		/**
+		 * Edit in modal, reload the field on close
+		 * @returns {Promise}
+		 */
+		actionEdit() {
+			if(!this.options.editable) return Promise.reject();
+			return new Promise(resolve => {
+				this.field.dialog(this.options.editUrl, () => {
+					this.field.reload().then(resolve, resolve);
+				}, this.el.querySelector(this.field.options.actionEditSelector));
 			});
 		}
 
 		/**
-		 * Delete content element
-		 * @param confirm
-		 * @returns {Promise<unknown>}
+		 * Move to trash
+		 * @param {boolean} confirm
+		 * @returns {Promise}
 		 */
-		self.actionDelete = function (confirm = true) {
+		actionDelete(confirm = true) {
+			const o = this.options;
+			if(!o.deletable) return Promise.reject();
 
-			return new Promise(function (resolve, reject) {
-				if(!self.options.deletable) return reject();
-				if(confirm) ProcessWire.confirm(self.options.deleteConfirm, resolve, reject);
-				else resolve();
-			})
-				.then(function() {
+			return (confirm === false ? Promise.resolve(true) : ui.confirm(o.deleteConfirm))
+				.then(confirmed => {
+					if(!confirmed) return;
 
-					const data = helper.buildQueryData({
-						id: self.id,
-						action: 'trash'
-					});
-
-					self.loading = true;
-					return fetch(self.options.deleteUrl, {
-						method: 'POST',
-						headers: {
-							'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
-							'X-Requested-With': 'XMLHttpRequest'
-						},
-						body: new URLSearchParams(data)
-					})
-						.then(r => r.json() )
+					this.loading = true;
+					return util.post(o.deleteUrl, { id: this.id, action: 'trash' })
 						.then(json => {
-
 							if(json.success && json.remove) {
-
 								// uncopy deleted elements
-								const copyId = parseInt(sessionStorage.getItem('ptn_clipboard_id'));
-								if(copyId === self.id) parent.handleUncopy(self);
-
-								// delete
-								self.options.isDeleted = true;
+								if(parseInt(store.get('ptn_clipboard_id'), 10) === this.id) this.field.getHelper().clipboard(null);
+								o.isDeleted = true;
 							}
-
 						})
 						.finally(() => {
-							self.loading = false;
-							self.update();
-							parent.update();
-						})
-
+							this.loading = false;
+							this.update();
+							this.field.update();
+						});
 				})
-				.catch(function() { /**/ })
-				;
+				.catch(() => { /**/ });
+		}
+
+		actionCopy() {
+			if(!this.options.copyable) return Promise.reject();
+			this.field.getHelper().clipboard(this);
+			return Promise.resolve();
+		}
+
+		actionUncopy() {
+			if(!this.options.uncopyable) return Promise.reject();
+			this.field.getHelper().clipboard(null);
+			return Promise.resolve();
 		}
 
 		/**
-		 * Copy content element
-		 * @returns {Promise<unknown>}
+		 * Insert a clone of the copied content element
+		 * @returns {Promise}
 		 */
-		self.actionCopy = function () {
-			return new Promise(function(resolve, reject) {
-				if(!self.options.copyable) return reject();
-				parent.getHelper().clipboard(self, parent);
-				resolve();
-			})
-		}
+		actionInsert() {
+			const o = this.options;
+			if(!o.insertable) return Promise.reject();
 
-		/**
-		 * Abort copy content element
-		 * @returns {Promise<unknown>}
-		 */
-		self.actionUncopy = function () {
-			return new Promise(function(resolve, reject) {
-				if(!self.options.uncopyable) return reject;
-				parent.getHelper().clipboard(null);
-				resolve();
-			})
-		}
+			const copyId = parseInt(store.get('ptn_clipboard_id'), 10);
+			this.loading = true;
 
-		/**
-		 * Insert element
-		 * @returns {Promise<unknown>}
-		 */
-		self.actionInsert = function() {
-			return new Promise(function(resolve, reject) {
-
-				if(!self.options.insertable) return reject();
-
-				const copyId = parseInt(sessionStorage.getItem('ptn_clipboard_id'));
-				const data = helper.buildQueryData({
-					action: 'clone',
-					id: copyId,
-					sort: 1,
-				});
-
-				self.loading = true;
-				return fetch(self.options.insertUrl, {
-					method: 'POST',
-					headers: {
-						'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
-						'X-Requested-With': 'XMLHttpRequest'
-					},
-					body: new URLSearchParams(data)
+			return util.post(o.insertUrl, { action: 'clone', id: copyId, sort: 1 })
+				.then(json => {
+					if(json.success && json.page > 0) {
+						// set id and reload content while adding to field
+						this.id = json.page;
+						const url = new URL(this.field.options.containerUrl, window.location.href);
+						url.searchParams.append('InputfieldPageTableAdd', this.id);
+						return this.field.reload(url).then(() => this.field.getHelper().clipboard(null));
+					}
+					if(!json.success && json.message && json.message.length) ui.alert(json.message);
 				})
-					.then(response => response.json() )
-					.then(json => {
+				.finally(() => { this.loading = false; });
+		}
 
-						if(json.success && json.page > 0) {
+		actionUncollapse() { return this.actionToggleCollapse(false); }
 
-							// set id and reload content while adding to field
-							self.id = json.page;
+		actionCollapse() { return this.actionToggleCollapse(true); }
 
-							const url = new URL(parent.options.containerUrl)
-							if(self.id > 0) url.searchParams.append('InputfieldPageTableAdd', self.id)
-
-							// reload and clear clipboard
-							parent
-								.reload(url)
-								.then(function() { parent.getHelper().clipboard(null); })
-							;
-
-							resolve();
-						}
-
-						// fail, show alert
-						else if(!json.success && json.message?.length) {
-							ProcessWire.alert(json.message);
-						}
-
-					})
-					.finally(() => {
-						self.loading = false;
-					})
-			});
-		};
-
-		/**
-		 * Uncollapse content element
-		 * @returns {jQuery.InputfieldPageTableNextContentElement}
-		 */
-		self.actionUncollapse = function(){ return self.actionToggleCollapse(false); };
-
-		/**
-		 * Collapse content element
-		 * @returns {jQuery.InputfieldPageTableNextContentElement}
-		 */
-		self.actionCollapse = function(){ return self.actionToggleCollapse(true); };
-
-		/**
-		 * Toggle collapse
-		 * @param force
-		 * @returns {jQuery.InputfieldPageTableNextContentElement}
-		 */
-		self.actionToggleCollapse = function(force = undefined) {
-
-			if(typeof force === 'boolean') self.collapsed = force;
-			else self.collapsed = !self.collapsed;
+		actionToggleCollapse(force = undefined) {
+			this.collapsed = typeof force === 'boolean' ? force : !this.collapsed;
 
 			// persist
-			sessionStorage.setItem(helper.collapseStorageKey(), self.collapsed);
-			if(!self.collapsed) setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 200)
+			store.set(this.collapseStorageKey(), this.collapsed);
+			if(!this.collapsed) setTimeout(() => window.dispatchEvent(new Event('resize')), 200);
 
-			self.update();
-			return self;
-		};
+			this.update();
+			return this;
+		}
 
 		/**
 		 * Update content element ui
+		 * @param {boolean} immediately skip animations
 		 */
-		self.update = function(immediately = false) {
+		update(immediately = false) {
+			const el = this.el;
+			const o = this.options;
+			const s = this.field.options;
 
-			// Update copy state
-			if(self.id > 0) {
-				const copyId = parseInt(sessionStorage.getItem('ptn_clipboard_id'))
-				self.options.copyable = copyId !== self.id;
-				self.options.uncopyable = copyId === self.id;
+			// copy state
+			if(this.id > 0) {
+				const copyId = parseInt(store.get('ptn_clipboard_id'), 10);
+				o.copyable = copyId !== this.id;
+				o.uncopyable = copyId === this.id;
 			}
 
 			// publish
-			const $actionUnpupEl = self.$context.find(parent.options.actionUnpubSelector);
-			$actionUnpupEl.toggle(self.options.publishable);
-			$actionUnpupEl.find('i').toggleClass('fa-toggle-on', !self.options.isUnpublished)
-				.toggleClass('fa-toggle-off', self.options.isUnpublished)
-			;
-			self.$context.attr('data-publishable', self.options.publishable);
+			el.querySelectorAll(s.actionUnpubSelector).forEach(button => {
+				util.show(button, o.publishable);
+				const icon = button.querySelector('i');
+				if(icon) {
+					icon.classList.toggle('fa-toggle-on', !o.isUnpublished);
+					icon.classList.toggle('fa-toggle-off', o.isUnpublished);
+				}
+			});
+			el.setAttribute('data-publishable', o.publishable);
 
-			// Edit
-			self.$context.find(parent.options.actionEditSelector).toggle(self.options.editable);
-			self.$context.attr('data-editable', self.options.editable);
+			// edit
+			util.showAll(el, s.actionEditSelector, o.editable);
+			el.setAttribute('data-editable', o.editable);
 
-			// Delete
-			self.$context.find(parent.options.actionDeleteSelector).toggle(self.options.deletable);
-			if(self.options.isDeleted) self.$context.slideUp(immediately ? 0 : 'fast');
-			self.$context.attr('data-deletable', self.options.deletable);
+			// delete
+			util.showAll(el, s.actionDeleteSelector, o.deletable);
+			if(o.isDeleted) util.slide(el, false, immediately ? 0 : 200);
+			el.setAttribute('data-deletable', o.deletable);
 
-			// Collapse
-			const $collapseIcons = self.$context.find('.ptn_label_icon');
-			if(self.collapsed) {
-				self.$collapse.slideUp(immediately ? 0 : 180);
-				if($collapseIcons[0]) $($collapseIcons[0]).show();
-				if($collapseIcons[1]) $($collapseIcons[1]).hide();
-			} else {
-				self.$collapse.slideDown(immediately ? 0 : 180);
-				if($collapseIcons[0]) $($collapseIcons[0]).hide();
-				if($collapseIcons[1]) $($collapseIcons[1]).show();
-			}
+			// collapse
+			const icons = el.querySelectorAll('.ptn_label_icon');
+			util.slide(this.collapse, !this.collapsed, immediately ? 0 : 180);
+			util.show(icons[0], this.collapsed, 'inline-block');
+			util.show(icons[1], !this.collapsed, 'inline-block');
 
-			// Copy
-			self.$context.find(parent.options.actionCopySelector).toggle(self.options.copyable);
-			self.$context.attr('data-copyable', self.options.copyable);
+			// copy
+			util.showAll(el, s.actionCopySelector, o.copyable);
+			el.setAttribute('data-copyable', o.copyable);
 
-			// Uncopy
-			self.$context.find(parent.options.actionUncopySelector).toggle(self.options.uncopyable);
-			self.$context.attr('data-uncopyable', self.options.uncopyable);
+			// uncopy
+			util.showAll(el, s.actionUncopySelector, o.uncopyable);
+			el.setAttribute('data-uncopyable', o.uncopyable);
 
-			// Insert
-			self.$context.find(parent.options.actionInsertSelector).toggle(self.options.insertable);
-			self.$context.attr('data-insertable', self.options.insertable);
-			self.$context.find(parent.options.actionCustomSelector).toggle(!self.options.insertable);
+			// insert
+			util.showAll(el, s.actionInsertSelector, o.insertable);
+			el.setAttribute('data-insertable', o.insertable);
+			util.showAll(el, s.actionCustomSelector, !o.insertable);
 		}
 
-		/**
-		 * Init the Program
-		 */
-		self.init = function() {
+		init() {
+			const data = this.el.dataset;
+			const o = this.options;
 
-			self.id = parseInt(self.$context.data('id'));
-			self.template = parseInt(self.$context.data('template'));
+			this.id = parseInt(data.id, 10) || 0;
+			this.template = parseInt(data.template, 10) || 0;
 
-			self.options.editable = !!self.$context.data('editable');
-			self.options.viewable = !!self.$context.data('viewable');
-			self.options.publishable = !!self.$context.data('publishable');
-			self.options.deletable = !!self.$context.data('deletable');
-			self.options.copyable = !!self.$context.data('copyable');
-			self.options.insertable = !!self.$context.data('insertable');
-			self.options.uncopyable = !!self.$context.data('uncopyable');
+			['editable', 'viewable', 'publishable', 'deletable', 'copyable', 'insertable', 'uncopyable'].forEach(key => {
+				o[key] = util.toBool(data[key]);
+			});
 
-			self.options.isUnpublished = !!self.$context.data('isunpublished');
-			self.options.isHidden = !!self.$context.data('ishidden');
-			self.options.isTrash = !!self.$context.data('istrash');
+			o.isUnpublished = util.toBool(data.isunpublished);
+			o.isHidden = util.toBool(data.ishidden);
+			o.isTrash = util.toBool(data.istrash);
 
-			self.options.unpubUrl = self.$context.data('unpuburl');
-			self.options.editUrl = self.$context.data('editurl');
-			self.options.deleteUrl = self.$context.data('deleteurl');
-			self.options.insertUrl = self.$context.data('inserturl');
-			self.options.deleteConfirm = self.$context.data('deleteconfirm');
+			o.unpubUrl = data.unpuburl || '';
+			o.editUrl = data.editurl || '';
+			o.deleteUrl = data.deleteurl || '';
+			o.insertUrl = data.inserturl || '';
+			o.deleteConfirm = data.deleteconfirm || '';
 
-			self.$collapse = self.$context.find(self.options.collapseSelector)
-			self.collapsed = sessionStorage.getItem(helper.collapseStorageKey()) !== 'false';
+			this.collapse = this.el.querySelector(o.collapseSelector);
+			this.collapsed = store.get(this.collapseStorageKey()) !== 'false';
 
-			self.update(true);
+			this.update(true);
+			return this;
+		}
+	}
 
-			return self;
-		};
+	ContentElement.defaults = {
+		collapseSelector: '.ptn_collapse',
 
-		self.getHelper = function() { return helper };
-		self.getParent = function() { return parent };
+		viewable: false,
+		publishable: false,
+		editable: false,
+		deletable: false,
 
-		self.init();
+		copyable: false,
+		insertable: false,
+		uncopyable: false,
+
+		isUnpublished: false,
+		isDeleted: false,
+
+		unpubUrl: '',
+		deleteConfirm: '',
 	};
 
-	/**
-	 * Custom Actions
-	 * @type {{}}
-	 */
-	$.InputfieldPageTableNextContentElementCustomActions = {};
+	/* ============================================================== Custom element <ptn-field> */
+
+	class PtnField extends HTMLElement {
+
+		connectedCallback() {
+			if(this.ptn) return;
+			const start = () => { if(this.isConnected && !this.ptn) this.ptn = new Field(this); };
+			// the parser connects the element before its children exist
+			if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+			else start();
+		}
+
+		disconnectedCallback() {
+			// moved elements reconnect in the same task
+			queueMicrotask(() => {
+				if(this.isConnected || !this.ptn) return;
+				this.ptn.destroy();
+				this.ptn = null;
+			});
+		}
+	}
+
+	PageTableNext.Field = Field;
+	PageTableNext.ContentElement = ContentElement;
 
 	/**
-	 * Extend jQuery
-	 * @param options
-	 * @returns {*}
+	 * Get the Field or ContentElement instance of an element
+	 * @param {Element} el
+	 * @returns {Field|ContentElement|null}
 	 */
-	$.fn.inputfieldPageTableNextContentElement = function(options) {
-
-		// each element
-		return this.each(function() {
-			if(undefined === $(this).data('inputfieldPageTableNextContentElement')) {
-				$(this).data('inputfieldPageTableNextContentElement', new $.InputfieldPageTableNextContentElement(this, options));
-			}
-		});
-
+	PageTableNext.get = el => {
+		if(!el) return null;
+		if(instances.has(el)) return instances.get(el);
+		const row = el.closest('tr');
+		if(row && instances.has(row)) return instances.get(row);
+		const field = el.closest('ptn-field');
+		return field ? (instances.get(field) || null) : null;
 	};
 
-}(jQuery, window, window.document));
+	if(!customElements.get('ptn-field')) customElements.define('ptn-field', PtnField);
 
-$(document).ready(function() {
-	$('.InputfieldPageTableNext').inputfieldPageTableNext();
-});
+}(window, document));

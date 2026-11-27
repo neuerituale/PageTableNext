@@ -12,6 +12,10 @@
 	--ptn-button-hover-background: color-mix(in srgb, var(--ptn-button-background) 70%, transparent);
 }
 
+ptn-field {
+	display: block;
+}
+
 .InputfieldPageTableNext table,
 .InputfieldPageTableNext tbody,
 .InputfieldPageTableNext tr,
