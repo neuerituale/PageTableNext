@@ -14,7 +14,6 @@
 	--ptn-item-pad-x: .75rem;
 	--ptn-text: var(--foreground, var(--pw-text-color, inherit));
 	--ptn-muted: var(--muted-foreground, var(--pw-muted-color, #8d939e));
-	--ptn-link: var(--foreground, var(--pw-main-color, inherit));
 	--ptn-hover: var(--pw-primary, var(--pw-main-color, currentColor));
 	--ptn-drag-shadow: var(--shadow-md, 0 4px 12px rgba(0, 0, 0, .15));
 }
@@ -228,16 +227,16 @@ tr.ptn-loading .ptn_toggle {
 	to { opacity: .2; }
 }
 
-/* add links (like "Add New" of repeaters) */
+/* add buttons: groups (template tags) in equal columns, templates as chips */
 .InputfieldPageTableNextButtons {
-	display: flex;
-	flex-wrap: wrap;
-	gap: .75rem 2rem;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+	gap: 1rem 2rem;
 	margin-top: 1rem;
 }
 
 .InputfieldPageTableNextButtonsTitle {
-	margin: 0 0 .25rem;
+	margin: 0 0 .375rem;
 	color: var(--ptn-muted);
 	font-size: .75rem;
 	font-style: italic;
@@ -247,7 +246,7 @@ tr.ptn-loading .ptn_toggle {
 .InputfieldPageTableNextAddItems {
 	display: flex;
 	flex-wrap: wrap;
-	gap: .25rem 1.25rem;
+	gap: .375rem;
 	margin: 0;
 }
 
@@ -256,11 +255,20 @@ tr.ptn-loading .ptn_toggle {
 	display: inline-flex;
 	align-items: center;
 	gap: .25rem;
-	color: var(--ptn-link);
+	padding: .25rem .625rem .25rem .375rem;
+	border: 1px solid var(--ptn-item-border);
+	border-radius: var(--ptn-item-radius);
+	background: var(--ptn-item-bg);
+	color: var(--ptn-text);
+	font-size: .875rem;
+	line-height: 1.25rem;
+	white-space: nowrap;
 	text-decoration: none;
+	transition: border-color .15s, color .15s;
 }
 
 .InputfieldPageTableNextAdd:hover {
+	border-color: var(--ptn-hover);
 	color: var(--ptn-hover);
 	text-decoration: none;
 }
