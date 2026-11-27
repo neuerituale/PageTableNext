@@ -181,12 +181,11 @@ Add a button to the list of actions in the file ```ptn-content```.
 
 ```html
 <a
-		class="uk-icon-button uk-icon ptn_actions_custom"
+		class="uk-icon-button ptn_actions_custom"
 		data-actioncustom='{"name": "myaction", "params": "your method input"}'
 		href="#"
-		uk-icon="icon: bolt; ratio: .8"
 		title="<?= __('My Custom Action'); ?>"
-></a>
+><i class="fa fa-bolt"></i></a>
 ```
 
 Register your action e.g. in the file ```ptn.php```.

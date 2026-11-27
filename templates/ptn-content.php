@@ -30,8 +30,8 @@ $pageTableNext = $modules->get('PageTableNext');
 	<div class="ptn_meta uk-flex uk-flex-middle">
 
 		<div class="ptn_label">
-			<span class="ptn_label_icon" uk-icon="icon: chevron-right; ratio: 1"></span>
-			<span class="ptn_label_icon" uk-icon="icon: chevron-down; ratio: 1"></span>
+			<i class="ptn_label_icon fa fa-fw fa-chevron-right"></i>
+			<i class="ptn_label_icon fa fa-fw fa-chevron-down"></i>
 			<?= $pageTableNext->getContentElementTitle($value, true); ?>
 			<!-- add your own code here ... -->
 		</div>
@@ -45,7 +45,7 @@ $pageTableNext = $modules->get('PageTableNext');
 				$publishStateIcon = $value->isUnpublished() ? 'fa-toggle-off' : 'fa-toggle-on';
 				?>
 				<a
-					class="uk-icon-button uk-icon ptn_actions_unpub"
+					class="uk-icon-button ptn_actions_unpub"
 					href="#"
 					title="<?= __('Public/Unpublish'); ?>"
 				>
@@ -55,44 +55,39 @@ $pageTableNext = $modules->get('PageTableNext');
 
 			<?php if($modules->isInstalled('ProcessPageClone') && $user->hasPermission('page-clone', $value)) : ?>
 				<a
-					class="uk-icon-button uk-icon ptn_actions_copy"
+					class="uk-icon-button ptn_actions_copy"
 					href="#"
-					uk-icon="icon: copy; ratio: .8"
 					title="<?= __('Copy'); ?>"
-				></a>
+				><i class="fa fa-copy"></i></a>
 				<a
-					class="uk-icon-button uk-icon ptn_actions_insert"
+					class="uk-icon-button ptn_actions_insert"
 					style="display: none"
 					href="#"
-					uk-icon="icon: check; ratio: .8"
 					title="<?= __('Insert copy'); ?>"
-				></a>
+				><i class="fa fa-check"></i></a>
 				<a
-					class="uk-icon-button uk-icon ptn_actions_uncopy"
+					class="uk-icon-button ptn_actions_uncopy"
 					href="#"
-					uk-icon="icon: ban; ratio: .8"
 					title="<?= __('Abort copy'); ?>"
-				></a>
+				><i class="fa fa-ban"></i></a>
 			<?php endif; ?>
 
 			<!-- Edit -->
 			<?php if($value->editable) : ?>
 				<a
-					class="uk-icon-button uk-icon ptn_actions_edit"
+					class="uk-icon-button ptn_actions_edit"
 					href="<?= $value->editUrl(); ?>"
-					uk-icon="icon: pencil; ratio: .8"
 					title="<?= __('Edit'); ?>"
-				></a>
+				><i class="fa fa-pencil"></i></a>
 			<?php endif; ?>
 
 			<!-- Delete -->
 			<?php if($value->deletable) : ?>
 				<a
-					class="uk-icon-button uk-icon ptn_actions_delete"
+					class="uk-icon-button ptn_actions_delete"
 					href="#"
-					uk-icon="icon: trash; ratio: .8"
 					title="<?= __('Delete'); ?>"
-				></a>
+				><i class="fa fa-trash"></i></a>
 			<?php endif; ?>
 
 
