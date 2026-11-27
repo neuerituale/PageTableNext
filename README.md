@@ -236,6 +236,9 @@ should follow. `Modules` > `Configure` > `PageTableNext` > `Template overrides` 
 with a lower revision (copies without the tag count as revision 1) as outdated; after a module update a warning is shown.
 Merge the changes of the module's file, then raise the revision in your copy.
 
+[UPGRADE-OVERRIDES.md](UPGRADE-OVERRIDES.md) describes step by step how to replace an old `ptn-content.php` by hooks
+(written as instructions for an AI coding agent, works for humans too).
+
 A customized `ptn-content.php` from an older version renders the previews with the page; move the preview part to `ptn-preview.php` to use lazy loading.
 
 ### <a name="override_custom_element"></a>Extend Custom Element
