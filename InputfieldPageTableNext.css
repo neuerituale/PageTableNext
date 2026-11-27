@@ -9,6 +9,7 @@
 	--ptn-item-bg: var(--pw-item-bg, var(--pw-inputs-background, #f8f8f8));
 	--ptn-item-border: var(--border, var(--pw-border-color, rgba(0, 0, 0, .16)));
 	--ptn-item-radius: var(--radius-xl, 0px);
+	--ptn-button-radius: var(--pw-button-radius, 0px);
 	--ptn-item-gap: .5rem;
 	--ptn-item-pad-y: .625rem;
 	--ptn-item-pad-x: .75rem;
@@ -227,7 +228,7 @@ tr.ptn-loading .ptn_toggle {
 	to { opacity: .2; }
 }
 
-/* add buttons: groups (template tags) in equal columns, templates as chips */
+/* add buttons: groups (template tags) in equal columns, templates as chips shaped like the theme's buttons */
 .InputfieldPageTableNextButtons {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
@@ -257,7 +258,7 @@ tr.ptn-loading .ptn_toggle {
 	gap: .25rem;
 	padding: .25rem .625rem .25rem .375rem;
 	border: 1px solid var(--ptn-item-border);
-	border-radius: var(--ptn-item-radius);
+	border-radius: var(--ptn-button-radius);
 	background: var(--ptn-item-bg);
 	color: var(--ptn-text);
 	font-size: .875rem;
