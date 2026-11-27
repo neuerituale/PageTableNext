@@ -35,7 +35,7 @@ Several modules ship in one folder and install each other:
 
 Every file in `templates/` can be overridden by placing a same-named file in `site/templates/PageTableNext/` – resolution is done by `getFileLocation()`/`getTemplateFilePath()`. Keep that lookup in mind when changing template variable names (`$page`, `$value`, `$ptn`), since site-level overrides depend on them.
 
-Preview loading (field setting `previewLoading`: `open` default, `hover`, `page`; `InputfieldPageTableNext::getPreviewLoading()`, always `page` in renderValueMode): in lazy modes `ptn-content.php` prints an empty `<ptn-content data-lazy>`, the JS requests `containerUrl&ptnPreview=<id>`; `PageTableNext::hookInputfieldPageTableAjaxCheckAjax` answers with `InputfieldPageTableNext::renderPreview()` (`templates/ptn-preview.php`) only for items in the page's field value (404 otherwise) and exits before the add/sort logic.
+Preview loading (field setting `previewLoading`: `hover` default, `open`, `page`; `InputfieldPageTableNext::getPreviewLoading()`, always `page` in renderValueMode): in lazy modes `ptn-content.php` prints an empty `<ptn-content data-lazy>`, the JS requests `containerUrl&ptnPreview=<id>`; `PageTableNext::hookInputfieldPageTableAjaxCheckAjax` answers with `InputfieldPageTableNext::renderPreview()` (`templates/ptn-preview.php`) only for items in the page's field value (404 otherwise) and exits before the add/sort logic.
 
 ## Frontend JS (`InputfieldPageTableNext.js`)
 

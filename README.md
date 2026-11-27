@@ -114,8 +114,8 @@ foreach($contentElements as $contentElement) {
 `Fields` > `ptn` > `Input` > `Preview loading`
 
 Like the dynamic loading of repeaters, the backend previews are loaded when they are needed:
-- **Load when a content element is opened** (default): the page loads without rendering the previews, a preview is requested via ajax the first time its content element is opened.
-- **Preload on hover**: additionally loads a preview when the pointer rests on a content element (150 ms), so opening is instant.
+- **Preload on hover** (default): the page loads without rendering the previews, a preview is requested via ajax when the pointer rests on a content element (150 ms) or when it is opened, so opening is usually instant.
+- **Load when a content element is opened**: previews are only requested the first time their content element is opened.
 - **Render all previews with the page**: the previous behaviour.
 
 The preview markup comes from `ptn-preview.php` (overridable like the other files). When a lazy preview has been inserted,

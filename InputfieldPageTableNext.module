@@ -31,10 +31,10 @@ class InputfieldPageTableNext extends InputfieldPageTable implements BridgeCompo
 	/** Preview loading: render all previews with the page */
 	const previewLoadingPage = 'page';
 
-	/** Preview loading: load a preview when its content element is opened (default) */
+	/** Preview loading: load a preview when its content element is opened */
 	const previewLoadingOpen = 'open';
 
-	/** Preview loading: preload a preview on hover, otherwise when opened */
+	/** Preview loading: preload a preview on hover, otherwise when opened (default) */
 	const previewLoadingHover = 'hover';
 
 	public static function getModuleInfo() {
@@ -244,7 +244,7 @@ class InputfieldPageTableNext extends InputfieldPageTable implements BridgeCompo
 	}
 
 	/**
-	 * How previews are loaded: previewLoadingPage, previewLoadingOpen (default) or previewLoadingHover
+	 * How previews are loaded: previewLoadingPage, previewLoadingOpen or previewLoadingHover (default)
 	 *
 	 * @return string
 	 */
@@ -253,7 +253,7 @@ class InputfieldPageTableNext extends InputfieldPageTable implements BridgeCompo
 		if($this->renderValueMode) return self::previewLoadingPage;
 		$value = $this->hasField ? $this->hasField->get('previewLoading') : $this->get('previewLoading');
 		$allowed = [self::previewLoadingPage, self::previewLoadingOpen, self::previewLoadingHover];
-		return in_array($value, $allowed, true) ? $value : self::previewLoadingOpen;
+		return in_array($value, $allowed, true) ? $value : self::previewLoadingHover;
 	}
 
 	/**
@@ -423,8 +423,8 @@ class InputfieldPageTableNext extends InputfieldPageTable implements BridgeCompo
 			'name' => 'previewLoading',
 			'value' => $this->getPreviewLoading(),
 			'options' => [
-				self::previewLoadingOpen => $this->_('Load when a content element is opened (recommended)'),
-				self::previewLoadingHover => $this->_('Preload on hover, otherwise load when opened'),
+				self::previewLoadingHover => $this->_('Preload on hover, otherwise load when opened (recommended)'),
+				self::previewLoadingOpen => $this->_('Load when a content element is opened'),
 				self::previewLoadingPage => $this->_('Render all previews with the page'),
 			],
 			'description' => $this->_('Rendering every preview with the page can be slow for pages with many content elements. Like the dynamic loading of repeaters, previews can be loaded when they are needed.'),
