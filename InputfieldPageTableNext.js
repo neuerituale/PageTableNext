@@ -1039,6 +1039,7 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 				}
 			});
 			el.setAttribute('data-publishable', o.publishable);
+			el.setAttribute('data-isunpublished', o.isUnpublished);
 
 			// edit
 			util.showAll(el, s.actionEditSelector, o.editable);

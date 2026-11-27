@@ -1,26 +1,29 @@
 
 /**
- * Theme tokens
- * Fallback chain: AdminThemeBridge (--pw-surface …) → AdminThemeUikit "Default"/Konkat (--pw-blocks-background …) → original look
+ * Theme tokens, styled like the repeater items of the admin theme
+ * Fallback chain: AdminThemeBridge (--pw-item-bg, --border, --radius-xl …)
+ * → AdminThemeUikit "Default"/Konkat (--pw-inputs-background, --pw-border-color …) → original look.
+ * Konkat and the original Uikit theme have no radius token: items stay square there.
  */
 .InputfieldPageTableNext {
-	--ptn-surface: var(--pw-surface, var(--pw-blocks-background, rgba(255, 255, 255, .8)));
-	--ptn-hover: var(--pw-surface-2, var(--pw-main-background, #f1f1f1));
-	--ptn-muted: var(--pw-text-muted, var(--pw-muted-color, silver));
-	--ptn-button-background: var(--pw-surface-2, var(--pw-main-background, rgb(192, 192, 192)));
-	--ptn-button-color: var(--pw-text, var(--pw-text-color, black));
-	--ptn-button-hover-background: color-mix(in srgb, var(--ptn-button-background) 70%, transparent);
+	--ptn-item-bg: var(--pw-item-bg, var(--pw-inputs-background, #f8f8f8));
+	--ptn-item-border: var(--border, var(--pw-border-color, rgba(0, 0, 0, .16)));
+	--ptn-item-radius: var(--radius-xl, 0px);
+	--ptn-item-gap: .5rem;
+	--ptn-item-pad-y: .625rem;
+	--ptn-item-pad-x: .75rem;
+	--ptn-body-bg: var(--card, var(--pw-blocks-background, #fff));
+	--ptn-text: var(--foreground, var(--pw-text-color, inherit));
+	--ptn-muted: var(--muted-foreground, var(--pw-muted-color, #8d939e));
+	--ptn-link: var(--foreground, var(--pw-main-color, inherit));
+	--ptn-hover: var(--pw-primary, var(--pw-main-color, currentColor));
 }
 
 ptn-field {
 	display: block;
 }
 
-/* spacing of the core rule "small .InputfieldPageTableAdd" */
-.InputfieldPageTableNext small .InputfieldPageTableNextAdd {
-	margin: 0 3px 3px 0;
-}
-
+/* list */
 .InputfieldPageTableNext table,
 .InputfieldPageTableNext tbody,
 .InputfieldPageTableNext tr,
@@ -29,68 +32,185 @@ ptn-field {
 	display: block;
 }
 
+.InputfieldPageTableNext tbody > tr + tr {
+	margin-top: var(--ptn-item-gap);
+}
+
 .InputfieldPageTableNext table .ui-sortable-helper {
 	width: 100%;
 }
 
 .InputfieldPageTableNext table .ui-sortable-placeholder {
-	min-height: 38px;
+	min-height: 40px;
+	border: 1px dashed var(--ptn-item-border);
+	border-radius: var(--ptn-item-radius);
+	visibility: visible !important;
 }
 
+/* item */
 .ptn {
-	background-color: var(--ptn-surface);
-}
-
-.ptn:hover .ptn_meta {
-	background: linear-gradient(to right, transparent 0, var(--ptn-hover) 120px calc(100% - 120px), transparent);
+	background: var(--ptn-body-bg);
+	border: 1px solid var(--ptn-item-border);
+	border-radius: var(--ptn-item-radius);
+	overflow: hidden;
+	color: var(--ptn-text);
 }
 
 .ptn_meta {
+	display: flex;
+	align-items: center;
+	gap: .5rem;
+	min-height: 40px;
+	padding: var(--ptn-item-pad-y) var(--ptn-item-pad-x);
+	box-sizing: border-box;
+	background: var(--ptn-item-bg);
+	line-height: 1.25rem;
+	cursor: pointer;
 	user-select: none;
 }
 
+.ptn_drag {
+	flex-shrink: 0;
+	cursor: move;
+}
+
 .ptn_label {
+	flex: 1 1 6em;
 	display: flex;
 	align-items: center;
 	column-gap: 5px;
 	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
 }
 
-[data-iscopy] .ptn_label { color: var(--ptn-muted); }
-
-.ptn_label_icon {
-	margin-left: -3px;
-}
-
-[data-iscopy] .ptn_label_icon { visibility: hidden }
-
-.ptn_label_icon {
+/* actions: like repeater item controls, visible on hover/focus (always on touch devices) */
+.ptn_actions {
+	display: flex;
+	align-items: center;
+	gap: .125rem;
 	flex-shrink: 0;
+	margin-left: auto;
+	opacity: 0;
+	transition: opacity .15s;
+}
+
+.ptn_meta:hover .ptn_actions,
+.ptn_meta:focus-within .ptn_actions,
+tr[data-iscopy] .ptn_actions,
+tr[data-uncopyable="true"] .ptn_actions {
+	opacity: 1;
+}
+
+@media (hover: none) {
+	.ptn_actions { opacity: 1; }
+}
+
+.ptn_actions a,
+.ptn_actions a:focus,
+.ptn_actions .uk-icon-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: auto;
+	height: auto;
+	padding: .25rem;
+	border-radius: 0;
+	background: none;
+	color: inherit;
+	text-decoration: none;
+	line-height: 1;
+}
+
+.ptn_actions a:hover {
+	background: none !important;
+	color: var(--ptn-hover);
+}
+
+.ptn_toggle {
+	display: inline-flex;
+	padding: .25rem;
+	color: var(--ptn-muted);
 }
 
 .ptn_label_icon:nth-child(2) {
 	display: none;
 }
 
+/* states */
+tr[data-isunpublished="true"] .ptn_label {
+	opacity: .5;
+}
+
+[data-iscopy] .ptn {
+	border-style: dashed;
+}
+
+[data-iscopy] .ptn_label {
+	color: var(--ptn-muted);
+}
+
+[data-iscopy] .ptn_label_icon,
+[data-iscopy] .ptn_drag {
+	visibility: hidden;
+}
+
+/* preview */
 .ptn_collapse {
 	transition-property: all!important;
 	overflow: hidden;
 	display: none;
 }
 
-.ptn_actions {
-	min-height: 36px;
-	flex-shrink: 0;
+.ptn_collapse > ptn-content {
+	display: block;
+	padding: .75rem var(--ptn-item-pad-x);
+	border-top: 1px solid var(--ptn-item-border);
 }
-.ptn_actions a,
-.ptn_actions a:focus,
-.InputfieldPageTableNext .InputfieldPageTableNextButtonsColumn .ui-button
-{
-	background: var(--ptn-button-background);
-	color: var(--ptn-button-color);
+
+/* add links (like "Add New" of repeaters) */
+.InputfieldPageTableNextButtons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .75rem 2rem;
+	margin-top: 1rem;
+}
+
+.InputfieldPageTableNextButtonsTitle {
+	margin: 0 0 .25rem;
+	color: var(--ptn-muted);
+	font-size: .75rem;
+	font-style: italic;
+	font-weight: normal;
+}
+
+.InputfieldPageTableNextAddItems {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .25rem 1.25rem;
+	margin: 0;
+}
+
+.InputfieldPageTableNextAdd,
+.InputfieldPageTableNextAdd:focus {
+	display: inline-flex;
+	align-items: center;
+	gap: .25rem;
+	color: var(--ptn-link);
 	text-decoration: none;
 }
-.ptn_actions a:hover,
-.InputfieldPageTableNext .InputfieldPageTableNextButtonsColumn .ui-button:hover {
-	background: var(--ptn-button-hover-background) !important;
+
+.InputfieldPageTableNextAdd:hover {
+	color: var(--ptn-hover);
+	text-decoration: none;
+}
+
+/* empty message */
+.InputfieldPageTableNext .ptn_emptymessage {
+	margin: 0;
+	border: 1px dashed var(--ptn-item-border);
+	border-radius: var(--ptn-item-radius);
+	background: none;
+	box-shadow: none;
 }

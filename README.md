@@ -181,7 +181,7 @@ Add a button to the list of actions in the file ```ptn-content```.
 
 ```html
 <a
-		class="uk-icon-button ptn_actions_custom"
+		class="ptn_action ptn_actions_custom"
 		data-actioncustom='{"name": "myaction", "params": "your method input"}'
 		href="#"
 		title="<?= __('My Custom Action'); ?>"
@@ -250,6 +250,8 @@ document.dispatchEvent(new CustomEvent('ptn:update'));
 | `.InputfieldPageTableOrphans`, `.InputfieldPageTableOrphansAll` | `.InputfieldPageTableNextOrphans`, `.InputfieldPageTableNextOrphansAll` |
 
 - Action icons use Font Awesome (`<i class="fa fa-…">`) instead of `uk-icon`.
+- The backend list looks like the repeater items of the admin theme (drag handle, controls on hover, add links).
+  Action links use the class `ptn_action` instead of `uk-icon-button`; the chevrons moved into `.ptn_actions` as `.ptn_toggle`.
 
 ## Abandoned data
 Sometimes it can happen that a page loses the link to a PageTableNext field. It can then be useful to locate this abandoned content

@@ -27,69 +27,72 @@ $pageTableNext = $modules->get('PageTableNext');
 
 ?>
 <div class="ptn">
-	<div class="ptn_meta uk-flex uk-flex-middle">
+	<div class="ptn_meta">
+
+		<i class="ptn_drag fa fa-fw fa-arrows" aria-hidden="true"></i>
 
 		<div class="ptn_label">
-			<i class="ptn_label_icon fa fa-fw fa-chevron-right"></i>
-			<i class="ptn_label_icon fa fa-fw fa-chevron-down"></i>
 			<?= $pageTableNext->getContentElementTitle($value, true); ?>
 			<!-- add your own code here ... -->
 		</div>
 
 		<?= $pageTableNext->getContentElementTitlePostfix($value, true); ?>
 
-		<div class="ptn_actions uk-margin-auto-left">
+		<div class="ptn_actions">
+
+			<!-- Toggle (open/collapse) -->
+			<span class="ptn_toggle" aria-hidden="true">
+				<i class="ptn_label_icon fa fa-fw fa-angle-right"></i>
+				<i class="ptn_label_icon fa fa-fw fa-angle-down"></i>
+			</span>
 
 			<!-- Publish -->
 			<?php if($value->publishable) :
 				$publishStateIcon = $value->isUnpublished() ? 'fa-toggle-off' : 'fa-toggle-on';
 				?>
 				<a
-					class="uk-icon-button ptn_actions_unpub"
+					class="ptn_action ptn_actions_unpub"
 					href="#"
 					title="<?= __('Public/Unpublish'); ?>"
-				>
-					<i class="fa <?= $publishStateIcon; ?>"></i>
-				</a>
+				><i class="fa fa-fw <?= $publishStateIcon; ?>"></i></a>
 			<?php endif;?>
 
 			<?php if($modules->isInstalled('ProcessPageClone') && $user->hasPermission('page-clone', $value)) : ?>
 				<a
-					class="uk-icon-button ptn_actions_copy"
+					class="ptn_action ptn_actions_copy"
 					href="#"
 					title="<?= __('Copy'); ?>"
-				><i class="fa fa-copy"></i></a>
+				><i class="fa fa-fw fa-copy"></i></a>
 				<a
-					class="uk-icon-button ptn_actions_insert"
+					class="ptn_action ptn_actions_insert"
 					style="display: none"
 					href="#"
 					title="<?= __('Insert copy'); ?>"
-				><i class="fa fa-check"></i></a>
+				><i class="fa fa-fw fa-check"></i></a>
 				<a
-					class="uk-icon-button ptn_actions_uncopy"
+					class="ptn_action ptn_actions_uncopy"
 					href="#"
 					title="<?= __('Abort copy'); ?>"
-				><i class="fa fa-ban"></i></a>
+				><i class="fa fa-fw fa-ban"></i></a>
 			<?php endif; ?>
 
 			<!-- Edit -->
 			<?php if($value->editable) : ?>
 				<a
-					class="uk-icon-button ptn_actions_edit"
+					class="ptn_action ptn_actions_edit"
 					href="<?= $value->editUrl(); ?>"
 					title="<?= __('Edit'); ?>"
-				><i class="fa fa-pencil"></i></a>
+				><i class="fa fa-fw fa-pencil"></i></a>
 			<?php endif; ?>
 
 			<!-- Delete -->
 			<?php if($value->deletable) : ?>
 				<a
-					class="uk-icon-button ptn_actions_delete"
+					class="ptn_action ptn_actions_delete"
 					href="#"
 					title="<?= __('Delete'); ?>"
-				><i class="fa fa-trash"></i></a>
+				><i class="fa fa-fw fa-trash"></i></a>
 			<?php endif; ?>
-
 
 		</div>
 	</div>

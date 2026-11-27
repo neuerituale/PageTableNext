@@ -144,25 +144,23 @@ class InputfieldPageTableNext extends InputfieldPageTable implements BridgeCompo
 				($template->useRoles && !$this->user->hasPermission('page-create', $template))
 			) continue;
 
-			/** @var Template $template */
-			$button = $this->wire('modules')->get('InputfieldButton');
-			$button->icon = $template->icon ?: 'plus-circle';
-			$button->value = count($this->rowTemplates) == 1 ? $this->_x('Add New', 'button') : $template->getLabel();
-			$button->addClass('uk-margin-remove');
+			$icon = preg_replace('/^fa-/', '', $this->wire('sanitizer')->name($template->icon ?: 'plus-circle'));
+			$label = $this->wire('sanitizer')->entities(count($this->rowTemplates) == 1 ? $this->_x('Add New', 'button') : $template->getLabel());
 			$url = $this->wire('config')->urls->admin . "page/add/?modal=1&template_id=$template->id&parent_id=$parentID&context=PageTable";
 			if($this->nameFormat) $url .= "&name_format=" . $this->wire('sanitizer')->entities($this->nameFormat);
 
 			$templateTags = explode(' ', $template->tags);
 			$intersections = array_values( array_intersect($respectedTags, $templateTags) );
-			$buttonsSets[count($intersections) ? $intersections[0] : $this->_('Other')][] = "<span style='display:block' class='InputfieldPageTableNextAdd' data-url='$url'>" . $button->render() . "</span>";
+			$buttonsSets[count($intersections) ? $intersections[0] : $this->_('Other')][] =
+				"<a href='#' class='InputfieldPageTableNextAdd' data-url='$url'><i class='fa fa-fw fa-$icon'></i>$label</a>";
 		}
 
-		$out .= "<hr class='uk-margin-medium-top'><div class='InputfieldPageTableNextButtons uk-divider uk-margin-top uk-margin-remove-bottom uk-flex uk-flex-wrap uk-child-width-expand@m' style='gap: 20px'>";
+		$out .= "<div class='InputfieldPageTableNextButtons'>";
 
 		foreach($buttonsSets as $title => $buttonSet) {
-			$out .= "<div class='InputfieldPageTableNextButtonsColumn uk-margin-small-top'>";
-			if(count($buttonsSets) > 1) $out .= "<h6 class='uk-margin-small-bottom uk-text-muted uk-text-italic'>$title</h6>";
-			$out .= '<small class="uk-flex uk-flex-wrap" style="gap: 5px">' . implode(' ', $buttonSet) . '</small>';
+			$out .= "<div class='InputfieldPageTableNextButtonsColumn'>";
+			if(count($buttonsSets) > 1) $out .= "<h6 class='InputfieldPageTableNextButtonsTitle'>$title</h6>";
+			$out .= "<p class='InputfieldPageTableNextAddItems'>" . implode(' ', $buttonSet) . "</p>";
 			$out .= "</div>";
 		}
 		$out .= '</div>';
