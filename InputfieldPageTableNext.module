@@ -154,13 +154,13 @@ class InputfieldPageTableNext extends InputfieldPageTable implements BridgeCompo
 
 			$templateTags = explode(' ', $template->tags);
 			$intersections = array_values( array_intersect($respectedTags, $templateTags) );
-			$buttonsSets[count($intersections) ? $intersections[0] : $this->_('Other')][] = "<span style='display:block' class='InputfieldPageTableAdd' data-url='$url'>" . $button->render() . "</span>";
+			$buttonsSets[count($intersections) ? $intersections[0] : $this->_('Other')][] = "<span style='display:block' class='InputfieldPageTableNextAdd' data-url='$url'>" . $button->render() . "</span>";
 		}
 
-		$out .= "<hr class='uk-margin-medium-top'><div class='InputfieldPageTableButtons uk-divider uk-margin-top uk-margin-remove-bottom uk-flex uk-flex-wrap uk-child-width-expand@m' style='gap: 20px'>";
+		$out .= "<hr class='uk-margin-medium-top'><div class='InputfieldPageTableNextButtons uk-divider uk-margin-top uk-margin-remove-bottom uk-flex uk-flex-wrap uk-child-width-expand@m' style='gap: 20px'>";
 
 		foreach($buttonsSets as $title => $buttonSet) {
-			$out .= "<div class='InputfieldPageTableButtonsColumn uk-margin-small-top'>";
+			$out .= "<div class='InputfieldPageTableNextButtonsColumn uk-margin-small-top'>";
 			if(count($buttonsSets) > 1) $out .= "<h6 class='uk-margin-small-bottom uk-text-muted uk-text-italic'>$title</h6>";
 			$out .= '<small class="uk-flex uk-flex-wrap" style="gap: 5px">' . implode(' ', $buttonSet) . '</small>';
 			$out .= "</div>";
@@ -171,17 +171,17 @@ class InputfieldPageTableNext extends InputfieldPageTable implements BridgeCompo
 		// sort and deleted fields
 		if(!$this->wire('input')->get('InputfieldPageTableField')) {
 			$url = $this->config->urls->httpAdmin . "page/edit/?id={$editID}&InputfieldPageTableField={$this->name}";
-			$out = "<div class='InputfieldPageTableContainer' data-fieldname='{$this->attr('name')}' data-url='$url' data-noclose='$this->noclose'>$out</div>";
+			$out = "<div class='InputfieldPageTableNextContainer' data-fieldname='{$this->attr('name')}' data-url='$url' data-noclose='$this->noclose'>$out</div>";
 			// input for sorting purposes
 			$value = $this->wire('sanitizer')->entities($this->attr('value'));
 			$name = $this->wire('sanitizer')->entities($this->attr('name'));
-			$out .= "<input type='hidden' name='$name' class='InputfieldPageTableSort' value='$value' />";
-			$out .= "<input type='hidden' name='{$name}__delete' class='InputfieldPageTableDelete' value='' />";
+			$out .= "<input type='hidden' name='$name' class='InputfieldPageTableNextSort' value='$value' />";
+			$out .= "<input type='hidden' name='{$name}__delete' class='InputfieldPageTableNextDelete' value='' />";
 
 			if($this->orphans && count($this->orphans)) {
-				$out .= "<p class='InputfieldPageTableOrphans'>";
+				$out .= "<p class='InputfieldPageTableNextOrphans'>";
 				$out .= "<span>" . $this->_('Children were found that may be added to this table. Check the box next to any you would like to add.') . "</span> ";
-				if(count($this->orphans) > 1) $out .= "<br /><a class='InputfieldPageTableOrphansAll' href='#'>" . $this->_('Select all') . "</a> ";
+				if(count($this->orphans) > 1) $out .= "<br /><a class='InputfieldPageTableNextOrphansAll' href='#'>" . $this->_('Select all') . "</a> ";
 				foreach($this->orphans as $item) {
 					$label = $item->title;
 					if(!strlen($label)) $label = $item->name;

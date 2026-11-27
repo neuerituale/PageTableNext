@@ -16,6 +16,11 @@ ptn-field {
 	display: block;
 }
 
+/* spacing of the core rule "small .InputfieldPageTableAdd" */
+.InputfieldPageTableNext small .InputfieldPageTableNextAdd {
+	margin: 0 3px 3px 0;
+}
+
 .InputfieldPageTableNext table,
 .InputfieldPageTableNext tbody,
 .InputfieldPageTableNext tr,
@@ -79,13 +84,13 @@ ptn-field {
 }
 .ptn_actions a,
 .ptn_actions a:focus,
-.InputfieldPageTableNext .InputfieldPageTableButtonsColumn .ui-button
+.InputfieldPageTableNext .InputfieldPageTableNextButtonsColumn .ui-button
 {
 	background: var(--ptn-button-background);
 	color: var(--ptn-button-color);
 	text-decoration: none;
 }
 .ptn_actions a:hover,
-.InputfieldPageTableNext .InputfieldPageTableButtonsColumn .ui-button:hover {
+.InputfieldPageTableNext .InputfieldPageTableNextButtonsColumn .ui-button:hover {
 	background: var(--ptn-button-hover-background) !important;
 }

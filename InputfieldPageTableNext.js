@@ -682,6 +682,21 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 		}
 
 		/**
+		 * Toggle all orphan checkboxes ("Select all")
+		 */
+		handleOrphansAll(e, node) {
+			e.preventDefault();
+			const wrapper = node.closest(this.options.orphansSelector);
+			const inputs = wrapper ? Array.from(wrapper.querySelectorAll('input[type=checkbox]')) : [];
+			const checked = !(inputs[0] && inputs[0].checked);
+			inputs.forEach(input => {
+				if(input.checked === checked) return;
+				input.checked = checked;
+				input.dispatchEvent(new Event('change', { bubbles: true }));
+			});
+		}
+
+		/**
 		 * Add new content element
 		 */
 		handleAdd(e, node) {
@@ -776,6 +791,7 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 				[o.actionUncopySelector, node => this.handleAction(e, node, 'uncopy')],
 				[o.actionInsertSelector, node => this.handleAction(e, node, 'insert')],
 				[o.actionCustomSelector, node => this.handleCustomAction(e, node)],
+				[o.orphansAllSelector, node => this.handleOrphansAll(e, node)],
 			];
 
 			for(let node = e.target; node && node !== this.root; node = node.parentNode) {
@@ -819,10 +835,10 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 	}
 
 	Field.defaults = {
-		containerSelector: '.InputfieldPageTableContainer',
-		tableSelector: '.InputfieldPageTableContainer table',
+		containerSelector: '.InputfieldPageTableNextContainer',
+		tableSelector: '.InputfieldPageTableNextContainer table',
 
-		actionAddSelector: '.InputfieldPageTableAdd',
+		actionAddSelector: '.InputfieldPageTableNextAdd',
 		contentElementSelector: 'table tr',
 		actionUnpubSelector: '.ptn_actions_unpub',
 		actionEditSelector: '.ptn_actions_edit',
@@ -835,7 +851,9 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 		emptymessageSelector: '.ptn_emptymessage',
 
 		containerUrl: '',
-		sortFieldSelector: '.InputfieldPageTableSort',
+		sortFieldSelector: '.InputfieldPageTableNextSort',
+		orphansSelector: '.InputfieldPageTableNextOrphans',
+		orphansAllSelector: '.InputfieldPageTableNextOrphansAll',
 
 		// events
 		create: function() {},

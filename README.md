@@ -234,6 +234,23 @@ contentElement.actionToggleCollapse();
 document.dispatchEvent(new CustomEvent('ptn:update'));
 ```
 
+## Upgrade notes (jQuery free version)
+- The field markup is wrapped in `<ptn-field>` and initialized by it, `$('.InputfieldPageTableNext').inputfieldPageTableNext()` no longer exists.
+- Register custom actions with `PageTableNext.actions` (the jQuery alias still works while jQuery is loaded).
+- The markup classes inherited from the core PageTable were renamed, so code written for the core
+  PageTable (e.g. AdminThemeBridge's native PageTable) no longer handles PageTableNext fields.
+  Update your own CSS/JS if you used them:
+
+| Before | Now |
+|---|---|
+| `.InputfieldPageTableContainer` | `.InputfieldPageTableNextContainer` |
+| `.InputfieldPageTableAdd` | `.InputfieldPageTableNextAdd` |
+| `.InputfieldPageTableButtons`, `.InputfieldPageTableButtonsColumn` | `.InputfieldPageTableNextButtons`, `.InputfieldPageTableNextButtonsColumn` |
+| `.InputfieldPageTableSort`, `.InputfieldPageTableDelete` | `.InputfieldPageTableNextSort`, `.InputfieldPageTableNextDelete` |
+| `.InputfieldPageTableOrphans`, `.InputfieldPageTableOrphansAll` | `.InputfieldPageTableNextOrphans`, `.InputfieldPageTableNextOrphansAll` |
+
+- Action icons use Font Awesome (`<i class="fa fa-…">`) instead of `uk-icon`.
+
 ## Abandoned data
 Sometimes it can happen that a page loses the link to a PageTableNext field. It can then be useful to locate this abandoned content
 
