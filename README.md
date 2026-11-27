@@ -188,23 +188,44 @@ Add a button to the list of actions in the file ```ptn-content```.
 ><i class="fa fa-bolt"></i></a>
 ```
 
-Register your action e.g. in the file ```ptn.php```.
+Register your action e.g. in the file ```ptn.php```. No jQuery is required.
 ```html
 <script>
-	$.InputfieldPageTableNextContentElementCustomActions.actionMyaction = function (params, event) {
-		/** PointerEvent */
+	PageTableNext.actions.actionMyaction = function (params, event) {
+		/** PointerEvent, event.currentTarget is the clicked button */
 		const clickEvent = event;
 
 		/** mixed (your custom parameter) */
 		const myParams = params;
 
-		/** $.InputfieldPageTableNextContentElement */
+		/** PageTableNext.ContentElement (this.el is the table row) */
 		const contentElementInstance = this;
 
-		/** $.InputfieldPageTableNext */
+		/** PageTableNext.Field (this.getParent().el is the <ptn-field> element) */
 		const table = this.getParent();
 	}
 </script>
+```
+The old registration `$.InputfieldPageTableNextContentElementCustomActions.actionMyaction = ...` still works
+when jQuery is loaded (it is an alias of `PageTableNext.actions`).
+
+Set `"prevents": false` in `data-actioncustom` if the click should not be stopped.
+
+### JavaScript API
+The field markup is wrapped in a `<ptn-field>` custom element, which initializes itself (also when the field is loaded via ajax).
+Modals, confirm dialogs and sorting are provided by the admin theme (AdminThemeBridge or AdminThemeUikit) through `PageTableNext.ui`.
+
+```js
+// get the instance of a field or a content element
+const field = PageTableNext.get(document.querySelector('ptn-field'));
+const contentElement = PageTableNext.get(rowOrChildElement);
+
+field.reload();                       // reload the content elements
+field.getContentElements();           // array of PageTableNext.ContentElement
+contentElement.actionToggleCollapse();
+
+// all fields listen to this event (e.g. after the clipboard changed)
+document.dispatchEvent(new CustomEvent('ptn:update'));
 ```
 
 ## Abandoned data

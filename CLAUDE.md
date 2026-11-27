@@ -37,11 +37,17 @@ Every file in `templates/` can be overridden by placing a same-named file in `si
 
 ## Frontend JS (`InputfieldPageTableNext.js`)
 
-jQuery-plugin style, two levels:
-- `$.InputfieldPageTableNext` (`$.fn.inputfieldPageTableNext`) – the field/list: sortable, clipboard (copy/paste via `sessionStorage` keys `ptn_clipboard_*`, paste only if the template is allowed in the target field; cross-page paste uses the `clone` action), modal editing (`pwModalWindow`; vex for confirms), reloading the container via `data-url`.
-- `$.InputfieldPageTableNextContentElement` – one element: actions `actionEdit`, `actionDelete`, `actionCopy`, `actionInsert`, publish toggle, collapse (state in localStorage).
+Vanilla JS, no jQuery dependency (classic script, no build step). Must work in AdminThemeUikit (incl. the Konkat "Default" theme) and AdminThemeBridge:
+- `<ptn-field>` custom element (wrapper rendered in `InputfieldPageTableNext::___renderField()`) creates a `PageTableNext.Field` on connect – this is the init path, also for ajax-loaded fields.
+- `PageTableNext.Field` – the list: sorting, clipboard (copy/paste via `sessionStorage` keys `ptn_clipboard_*`, paste only if the template is allowed in the target field; paste uses the `clone` action), modal editing, reloading the container via `data-url`. Click handling is delegated in `onClick()` and mimics jQuery delegation (`e.currentTarget` = matched element, `stopPropagation` stops ancestors).
+- `PageTableNext.ContentElement` – one row: `actionEdit`, `actionDelete`, `actionCopy`, `actionUncopy`, `actionInsert`, `actionUnpub`, `actionToggleCollapse` (state in sessionStorage).
+- `PageTableNext.ui` – the only place that talks to the admin theme: `Bridge.dialog/sortable/confirm` when `window.Bridge` exists, otherwise `pwModalWindow`, jQuery UI sortable, `ProcessWire.confirm/alert`. HTML for `innerHTML` goes through `ui.html()` (Bridge enforces Trusted Types).
 
-Actions are dispatched by name from `data-action*` attributes to `action{Name}` methods. Custom actions are registered on `$.InputfieldPageTableNextContentElementCustomActions` (element level) / `$.InputfieldPageTableNextCustomAction` (field level) – this is public API documented in the README, keep it stable. Server endpoints are ProcessWire's own `ProcessPageList` JSON actions (`admin/page/?action=trash|clone|pub|unpub&id=…&render=json`), wired via `data-unpuburl`/`data-deleteurl`/`data-inserturl` in `ptn-table.php`.
+Custom actions are registered on `PageTableNext.actions` (`$.InputfieldPageTableNextContentElementCustomActions` and `$.InputfieldPageTableNextCustomAction` stay as aliases when jQuery is loaded; instances keep `$context` getters and are stored in `jQuery.data` for BC) – public API documented in the README, keep it stable. Server endpoints are ProcessWire's own `ProcessPageList` JSON actions (`admin/page/?action=trash|clone|pub|unpub&id=…&render=json`), wired via `data-unpuburl`/`data-deleteurl`/`data-inserturl` in `ptn-table.php`.
+
+Theming: `InputfieldPageTableNext.css` defines `--ptn-*` tokens with a fallback chain Bridge (`--pw-surface`, `--pw-text` …) → Konkat (`--pw-blocks-background`, `--pw-text-color` …) → literal. Don't hardcode colors (dark mode). Icons are Font Awesome (`<i class="fa …">`), not `uk-icon`, because Bridge only partly emulates UIkit icons.
+
+Under AdminThemeBridge an Inputfield counts as "native" (no jQuery stack loaded) only by exact class name or via the `BridgeComponent` interface; inline scripts that contain jQuery calls make Bridge load the legacy stack.
 
 ## Conventions
 
