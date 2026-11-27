@@ -24,6 +24,9 @@ class PageTableNext extends WireData implements Module {
 
 	public array $isPageTableNextContentElementCache = [];
 
+	/** @var array Request cache for findReferences(), cleared on page save/delete */
+	protected array $findReferencesCache = [];
+
 	public static function getModuleInfo(): array {
 		return [
 			'title' => __('PageTable Next (Controller)'),
@@ -56,6 +59,11 @@ class PageTableNext extends WireData implements Module {
 
 		// Invalidate content element parent page cache
 		$this->addHookAfter('Pages::saved', $this, 'hookInvalidateReferencedPagesCache');
+
+		// Clear findReferences() request cache (priority < 100: before hookInvalidateReferencedPagesCache)
+		$this->addHookAfter('Pages::saved', $this, 'clearFindReferencesCache', ['priority' => 50]);
+		$this->addHookAfter('Pages::savedField', $this, 'clearFindReferencesCache', ['priority' => 50]);
+		$this->addHookAfter('Pages::deleted', $this, 'clearFindReferencesCache', ['priority' => 50]);
 
 		// Persist sorting on update
 		$this->addHookBefore('InputfieldPageTableAjax::checkAjax', $this, 'hookInputfieldPageTableAjaxCheckAjax', ['priority' => 200]);
@@ -432,6 +440,68 @@ class PageTableNext extends WireData implements Module {
 	 */
 	public function findReferences(Page $page, $selector = '', $field = false, bool $getCount = false) {
 
+		$cacheKey = $this->buildFindReferencesCacheKey($page, $selector, $field, $getCount);
+		if($cacheKey !== null && array_key_exists($cacheKey, $this->findReferencesCache)) {
+			return $this->copyFindReferencesResult($this->findReferencesCache[$cacheKey]);
+		}
+
+		$result = $this->findReferencesUncached($page, $selector, $field, $getCount);
+		if($cacheKey !== null) $this->findReferencesCache[$cacheKey] = $this->copyFindReferencesResult($result);
+
+		return $result;
+	}
+
+	/**
+	 * Clear the findReferences() request cache
+	 * @param HookEvent|null $event
+	 * @return void
+	 */
+	public function clearFindReferencesCache(?HookEvent $event = null): void {
+		$this->findReferencesCache = [];
+	}
+
+	/**
+	 * Build cache key for findReferences() or null if the arguments are not cacheable
+	 * @param Page $page
+	 * @param string|bool $selector
+	 * @param bool|Field|string|int|null $field
+	 * @param bool $getCount
+	 * @return string|null
+	 */
+	protected function buildFindReferencesCacheKey(Page $page, $selector, $field, bool $getCount): ?string {
+		if(!$page->id) return null;
+		if($field instanceof Field) $fieldKey = 'f' . $field->id;
+		else if(is_scalar($field) || is_null($field)) $fieldKey = var_export($field, true);
+		else return null;
+		if(!is_scalar($selector) && !is_null($selector)) return null;
+		return implode('|', [$page->id, var_export($selector, true), $fieldKey, (int) $getCount]);
+	}
+
+	/**
+	 * Copy PageArray results so callers can't modify the cached value
+	 * @param mixed $result
+	 * @return mixed
+	 */
+	protected function copyFindReferencesResult($result) {
+		if($result instanceof PageArray) return $result->makeCopy();
+		if(is_array($result)) {
+			foreach($result as $key => $value) {
+				if($value instanceof PageArray) $result[$key] = $value->makeCopy();
+			}
+		}
+		return $result;
+	}
+
+	/**
+	 * @see findReferences()
+	 * @param Page $page
+	 * @param string|bool $selector
+	 * @param bool|Field|null $field
+	 * @param bool $getCount
+	 * @return PageArray|array|int
+	 */
+	protected function findReferencesUncached(Page $page, $selector = '', $field = false, bool $getCount = false) {
+
 		/** @var Pages $pages */
 		$pages = $this->wire('pages');
 
@@ -485,7 +555,7 @@ class PageTableNext extends WireData implements Module {
 			$query->execute();
 			$cnt = (int) $query->fetchColumn();
 
-			if($cnt > 0 || true) {
+			if($cnt > 0) {
 				$fieldNames[$field->id] = $field->name;
 				if($column !== 'data') $fieldNames[$field->id] .= '.' . $column;
 				$fieldCounts[$field->name] = $cnt;
