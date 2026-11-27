@@ -350,12 +350,12 @@ tr.ptn-loading .ptn_toggle {
 
 /*
  * add buttons: groups (template tags) in a grid of equal columns, small ProcessWire buttons.
- * As many columns as fit (at least 13rem each), empty tracks collapse (auto-fit), so few groups share the
+ * As many columns as fit (at least 12rem each), empty tracks collapse (auto-fit), so few groups share the
  * whole width. The buttons wrap inside their column; a column grows if a single button is wider.
  */
 .InputfieldPageTableNextButtons {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
 	align-items: start;
 	gap: 1rem 2rem;
 	margin-top: 1rem;
