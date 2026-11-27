@@ -269,7 +269,7 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 		/**
 		 * Make the children of a list sortable
 		 * @param {HTMLElement} list
-		 * @param {{items?: string, start?: Function, stop?: Function, update?: Function}} options callbacks get the moved element
+		 * @param {{items?: string, handle?: string, start?: Function, stop?: Function, update?: Function}} options callbacks get the moved element
 		 * @returns {Promise<Function>} cleanup
 		 */
 		sortable(list, options = {}) {
@@ -281,6 +281,7 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 			if(bridge && util.isFunction(bridge.sortable)) {
 				return Promise.resolve(bridge.sortable(list, {
 					items,
+					handle: options.handle || undefined,
 					threshold: 4,
 					start: item => call('start', item),
 					stop: item => call('stop', item),
@@ -294,6 +295,9 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 				$list.sortable({
 					axis: 'y',
 					items: '> ' + items,
+					handle: options.handle || false,
+					forcePlaceholderSize: true,
+					tolerance: 'pointer',
 					start: (e, u) => call('start', u.item[0]),
 					stop: (e, u) => call('stop', u.item[0]),
 					update: (e, u) => call('update', u.item[0]),
@@ -570,8 +574,12 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 			const token = ++this.sortableToken;
 			const instance = item => this.helper.getCEInstanceByElement(item);
 
+			// drag handle, the whole row if a customized ptn-content.php has none
+			const handle = tbody.querySelector(this.options.sortHandleSelector) ? this.options.sortHandleSelector : null;
+
 			ui.sortable(tbody, {
 				items: 'tr',
+				handle,
 				start: item => {
 					// collapse while sorting
 					const ce = instance(item);
@@ -806,6 +814,9 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 				[o.orphansAllSelector, node => this.handleOrphansAll(e, node)],
 			];
 
+			// the drag handle doesn't toggle the content element
+			if(e.target.closest && e.target.closest(o.sortHandleSelector)) return;
+
 			for(let node = e.target; node && node !== this.root; node = node.parentNode) {
 				if(node.nodeType !== 1) continue;
 				for(const [selector, handler] of handlers) {
@@ -887,6 +898,7 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 
 		containerUrl: '',
 		sortFieldSelector: '.InputfieldPageTableNextSort',
+		sortHandleSelector: '.ptn_drag',
 		orphansSelector: '.InputfieldPageTableNextOrphans',
 		orphansAllSelector: '.InputfieldPageTableNextOrphansAll',
 

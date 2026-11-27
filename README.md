@@ -267,6 +267,7 @@ document.dispatchEvent(new CustomEvent('ptn:update'));
 - Action icons use Font Awesome (`<i class="fa fa-…">`) instead of `uk-icon`.
 - The backend list looks like the repeater items of the admin theme (drag handle, controls on hover, add links).
   Action links use the class `ptn_action` instead of `uk-icon-button`; the chevrons moved into `.ptn_actions` as `.ptn_toggle`.
+- Content elements are sorted with the drag handle `.ptn_drag` only (a customized `ptn-content.php` without it keeps the whole row draggable).
 
 ## Abandoned data
 Sometimes it can happen that a page loses the link to a PageTableNext field. It can then be useful to locate this abandoned content

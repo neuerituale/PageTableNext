@@ -17,6 +17,7 @@
 	--ptn-muted: var(--muted-foreground, var(--pw-muted-color, #8d939e));
 	--ptn-link: var(--foreground, var(--pw-main-color, inherit));
 	--ptn-hover: var(--pw-primary, var(--pw-main-color, currentColor));
+	--ptn-drag-shadow: var(--shadow-md, 0 4px 12px rgba(0, 0, 0, .15));
 }
 
 ptn-field {
@@ -36,15 +37,38 @@ ptn-field {
 	margin-top: var(--ptn-item-gap);
 }
 
-.InputfieldPageTableNext table .ui-sortable-helper {
+/* sorting: AdminThemeBridge moves the row itself (.pw-sorting), jQuery UI uses a helper and a placeholder */
+.InputfieldPageTableNext tbody > tr.pw-sorting,
+.InputfieldPageTableNext tbody > tr.ui-sortable-helper,
+.InputfieldPageTableNext tbody > tr.ui-state-highlight {
+	background: none;
+	border: 0;
+	box-shadow: none;
+}
+
+.InputfieldPageTableNext tbody > tr.pw-sorting .ptn,
+.InputfieldPageTableNext tbody > tr.ui-sortable-helper .ptn {
+	border-color: var(--ptn-hover);
+	box-shadow: var(--ptn-drag-shadow);
+}
+
+.InputfieldPageTableNext tbody > tr.ui-sortable-helper {
 	width: 100%;
 }
 
-.InputfieldPageTableNext table .ui-sortable-placeholder {
+.InputfieldPageTableNext tbody > tr.ui-sortable-placeholder {
 	min-height: 40px;
+	box-sizing: border-box;
 	border: 1px dashed var(--ptn-item-border);
 	border-radius: var(--ptn-item-radius);
+	background: none;
 	visibility: visible !important;
+}
+
+.InputfieldPageTableNext tbody.pw-sorting-active,
+.InputfieldPageTableNext tbody.pw-sorting-active *,
+.InputfieldPageTableNext tbody > tr.ui-sortable-helper * {
+	cursor: grabbing !important;
 }
 
 /* item */
@@ -71,7 +95,15 @@ ptn-field {
 
 .ptn_drag {
 	flex-shrink: 0;
-	cursor: move;
+	margin: -.25rem 0;
+	padding: .25rem 0;
+	color: var(--ptn-muted);
+	cursor: grab;
+	touch-action: none;
+}
+
+.ptn_drag:hover {
+	color: var(--ptn-text);
 }
 
 .ptn_label {
