@@ -34,11 +34,14 @@ class PageTableNext extends WireData implements Module {
 			'summary' => __('PageTable with scoped admin preview'),
 			'version' => 210,
 			'requires' => ['ProcessWire>=3.0.179', 'PHP>=7.4.0'],
+			// order matters: FieldtypePageTable first, it installs InputfieldPageTable itself. Installing
+			// InputfieldPageTable first installs FieldtypePageTable as its dependency, which installs
+			// InputfieldPageTable again, and the outer install fails with "Duplicate entry 'InputfieldPageTable'".
 			'installs' => [
-				'InputfieldPageTableNext',
+				'FieldtypePageTable',
 				'InputfieldPageTable',
 				'FieldtypePageTableNext',
-				'FieldtypePageTable',
+				'InputfieldPageTableNext',
 				'ProcessPageClone'
 			],
 			'autoload' => true,
