@@ -417,6 +417,10 @@ class PageTableNext extends WireData implements Module {
 	 */
 	protected function hookAbandonedLinkField(HookEvent $event): void {
 
+		// "add new" dialog: the element is not linked yet, this happens when the dialog is closed.
+		// The list of abandoned pages opens the edit form in a regular tab.
+		if($this->wire()->config->modal) return;
+
 		/** @var ProcessPageEdit $processPageEdit */
 		$processPageEdit = $event->object;
 		$item = $processPageEdit->getPage();

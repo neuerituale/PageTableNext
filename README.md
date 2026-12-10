@@ -345,7 +345,7 @@ $modules->get('PageTableNext')->findTrashableAbandonedPageIds();
 ```
 
 ### Link an abandoned content element again
-The edit form of an abandoned content element shows the fieldset "Link to page" with a page tree. Choose the page the element belongs to and save: the element is added to the end of the matching PageTableNext field. If several PageTableNext fields store their content elements in the same parent, a second option selects the field.
+The edit form of an abandoned content element shows the fieldset "Link to page" with a page tree. Choose the page the element belongs to and save: the element is added to the end of the matching PageTableNext field. If several PageTableNext fields store their content elements in the same parent, a second option selects the field. The fieldset is not shown in modal windows, because a new content element is linked to its page when its edit window is closed.
 
 ```php
 // the same via API (optional third argument: the field)
