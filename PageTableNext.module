@@ -82,6 +82,9 @@ class PageTableNext extends WireData implements Module {
 		$this->addHookAfter('Pages::savedField', $this, 'clearFindReferencesCache', ['priority' => 50]);
 		$this->addHookAfter('Pages::deleted', $this, 'clearFindReferencesCache', ['priority' => 50]);
 
+		// Don't copy trashed content elements when a page is cloned
+		$this->addHookAfter('Pages::cloneReady', $this, 'hookSkipTrashedOnClone');
+
 		// Settings for new PageTableNext fields (e.g. visibility "always open")
 		$this->addHookAfter('Fields::added', $this, 'hookNewFieldDefaults');
 
@@ -800,6 +803,35 @@ class PageTableNext extends WireData implements Module {
 			}
 		}
 
+	}
+
+	/**
+	 * Remove trashed content elements from the copy of a page before it is saved
+	 *
+	 * Trashed elements stay linked to their page. The core clones every linked element, so the copies would keep
+	 * the trash status while being stored in the regular parent of the content elements.
+	 *
+	 * @param HookEvent $event
+	 * @return void
+	 */
+	protected function hookSkipTrashedOnClone(HookEvent $event): void {
+
+		/** @var Page $copy */
+		$copy = $event->arguments(1);
+
+		foreach($copy->template->fieldgroup as $field) {
+			if(!$field->type instanceof FieldtypePageTableNext) continue;
+
+			$value = $copy->getUnformatted($field->name);
+			if(!$value instanceof PageArray || !$value->count()) continue;
+
+			// new array, the original page must keep its trashed elements
+			$items = $value->makeNew();
+			foreach($value as $item) {
+				if(!$item->isTrash()) $items->add($item);
+			}
+			if($items->count() !== $value->count()) $copy->set($field->name, $items);
+		}
 	}
 
 	/**
