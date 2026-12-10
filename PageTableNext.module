@@ -596,6 +596,9 @@ class PageTableNext extends WireData implements Module {
 		/** @var Page $page */
 		$page = $event->object;
 
+		// Already deleted: skip the expensive reference search (ProCache requests the path once per language on delete)
+		if($page->status & Page::statusDeleted) return;
+
 		if(!$this->isPageTableNextContentElement($page)) return;
 		$reference = $page->references('include=unpublished')->first();
 
