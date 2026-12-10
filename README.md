@@ -321,6 +321,28 @@ foreach($abandonedPages as $p) wire()->pages->delete($p);
 
 ```
 
+### Move abandoned pages to the trash
+The module settings list all abandoned pages under "Find abandoned data". The block below the list moves them to the trash, at most 500 per run. Pages modified within the last 24 hours are kept, because a new content element is linked to its page only after the page has been saved.
+
+```php
+// returns ['trashed' => int, 'failed' => int, 'remaining' => int]
+$modules->get('PageTableNext')->trashAbandonedPages();
+
+// ids of the pages that would be moved
+$modules->get('PageTableNext')->findTrashableAbandonedPageIds();
+```
+
+### Link an abandoned content element again
+The edit form of an abandoned content element shows the fieldset "Link to page" with a page tree. Choose the page the element belongs to and save: the element is added to the end of the matching PageTableNext field. If several PageTableNext fields store their content elements in the same parent, a second option selects the field.
+
+```php
+// the same via API (optional third argument: the field)
+$modules->get('PageTableNext')->linkContentElement($abandonedPage, $pages->get('/about/'));
+
+// check a single page
+$modules->get('PageTableNext')->isAbandonedContentElement($page);
+```
+
 ## GraphQL
 The content elements can also be queried using GraphQL. 
 For this purpose, the data is divided into three new fields: 

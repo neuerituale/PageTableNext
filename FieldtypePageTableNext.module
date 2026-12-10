@@ -15,11 +15,29 @@ class FieldtypePageTableNext extends FieldtypePageTable {
 		return array(
 			'title' => __('PageTable Next (Field)'),
 			'summary' => __('PageTable with encapsulated admin preview'),
-			'version' => 210,
+			'version' => 211,
 			'requires' => ['PageTableNext'],
 			'installs' => ['PageTableNext'],
 			'autoload' => false,
 		);
+	}
+
+	/**
+	 * Initialize the PageTable hooks
+	 *
+	 * The core FieldtypePageTable registers its Pages hooks (delete, trashed, cloned …) in init() and they handle
+	 * every field whose type is an instance of FieldtypePageTable, so PageTableNext fields included. Registering them
+	 * a second time here runs every handler twice: on clone the items were copied twice and the first copies were left
+	 * behind unreferenced (the static guard in hookPagesCloned() is only shared between parent and child class since
+	 * PHP 8.1). So we only register them if the core module is not installed.
+	 */
+	public function init() {
+		$modules = $this->wire()->modules;
+		if($modules->isInstalled('FieldtypePageTable')) {
+			$modules->get('FieldtypePageTable'); // loads the core module, its init() registers the hooks
+			return;
+		}
+		parent::init();
 	}
 
 	/**

@@ -15,7 +15,7 @@ class GraphQLFieldtypePageTableNext extends GraphQLFieldtypePageTable implements
 
 		return array(
 			'title' => 'GraphQLFieldtypePageTableNext',
-			'version' => 210,
+			'version' => 211,
 			'summary' => 'GraphQL support for FieldtypePageTableNext.',
 			'icon' => 'globe',
 			'requires' => ['GraphQLFieldtypePageTable'],

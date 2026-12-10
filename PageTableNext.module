@@ -16,12 +16,20 @@ namespace ProcessWire;
  * @method WireArray findAdditionalReferenceFields()
  * @method array findAbandonedPageIds()
  * @method PageArray findAbandonedPages(array $options = [])
+ * @method array trashAbandonedPages(int $minAge = 86400, int $limit = 500)
+ * @method bool linkContentElement(Page $item, Page $owner, ?Field $field = null)
  * @method false|int|string getDbColumn(Field $field, Page $page)
  * @method void setupFieldAndTemplate(string $newFieldName = 'ptn')
  * @method array getNewFieldDefaults(Field $field)
  */
 
 class PageTableNext extends WireData implements Module {
+
+	/** Abandoned pages modified within this many seconds are not moved to the trash */
+	const trashMinAge = 86400;
+
+	/** Maximum number of abandoned pages moved to the trash per run */
+	const trashLimit = 500;
 
 	public array $isPageTableNextContentElementCache = [];
 
@@ -32,7 +40,7 @@ class PageTableNext extends WireData implements Module {
 		return [
 			'title' => __('PageTable Next (Controller)'),
 			'summary' => __('PageTable with scoped admin preview'),
-			'version' => 210,
+			'version' => 211,
 			'requires' => ['ProcessWire>=3.0.179', 'PHP>=7.4.0'],
 			// order matters: FieldtypePageTable first, it installs InputfieldPageTable itself. Installing
 			// InputfieldPageTable first installs FieldtypePageTable as its dependency, which installs
@@ -57,6 +65,10 @@ class PageTableNext extends WireData implements Module {
 
 		// Optimize PageEditForm (headline, browser title and breadcrumbs)
 		$this->addHookBefore('ProcessPageEdit::execute', $this, 'hookContentElementEditForm');
+
+		// Re-link an abandoned content element to a page (search field in the edit form)
+		$this->addHookAfter('ProcessPageEdit::buildFormContent', $this, 'hookAbandonedLinkField');
+		$this->addHookAfter('ProcessPageEdit::processInput', $this, 'hookAbandonedLinkProcess');
 
 		// Allow view for content element templates
 		$this->addHook('Page::viewable', $this, 'hookContentElementViewStatus');
@@ -255,6 +267,227 @@ class PageTableNext extends WireData implements Module {
 		$selectors->add(new SelectorEqual('id', $abandonedPageIds));
 
 		return wire()->pages->find($selectors, $options['finderOptions']);
+	}
+
+	/**
+	 * Find the ids of abandoned pages that were not modified for at least $minAge seconds
+	 *
+	 * @param int $minAge
+	 * @return array
+	 * @throws WireException
+	 */
+	public function findTrashableAbandonedPageIds(int $minAge = self::trashMinAge): array {
+		$ids = $this->findAbandonedPageIds();
+		if(!count($ids)) return [];
+		return $this->wire()->pages->findIDs(
+			'id=' . implode('|', array_map('intval', $ids)) . ', modified<' . (time() - $minAge) . ', include=all, sort=id'
+		);
+	}
+
+	/**
+	 * Move abandoned content elements to the trash
+	 *
+	 * Elements modified within $minAge seconds are kept: a content element that is just being created
+	 * is not linked to its page until it has been saved. Nested content elements of a trashed container
+	 * follow the container (field setting "trash on delete").
+	 *
+	 * @param int $minAge only elements not modified for this many seconds
+	 * @param int $limit maximum number of elements per call (0 = all)
+	 * @return array ['trashed' => int, 'failed' => int, 'remaining' => int]
+	 */
+	public function ___trashAbandonedPages(int $minAge = self::trashMinAge, int $limit = self::trashLimit): array {
+
+		$result = ['trashed' => 0, 'failed' => 0, 'remaining' => 0];
+
+		$pages = $this->wire()->pages;
+		$candidates = $this->findTrashableAbandonedPageIds($minAge);
+		if(!count($candidates)) return $result;
+		$result['remaining'] = count($candidates);
+
+		if($limit) $candidates = array_slice($candidates, 0, $limit);
+		set_time_limit(max(120, count($candidates)));
+
+		foreach($candidates as $id) {
+			$item = $pages->get($id);
+			// check again, the page may have been linked or trashed with its container in the meantime
+			if(!$item->id || !$this->isAbandonedContentElement($item)) { $result['remaining']--; continue; }
+			try {
+				$pages->trash($item);
+				$result['trashed']++;
+				$result['remaining']--;
+			} catch(\Exception $e) {
+				$result['failed']++;
+				$this->wire()->log->save('page-table-next', "Could not trash abandoned page $id: {$e->getMessage()}");
+			}
+			$pages->uncache($item);
+		}
+
+		if($result['trashed']) $this->wire()->log->save('page-table-next', "Trashed {$result['trashed']} abandoned pages");
+		return $result;
+	}
+
+	/**
+	 * Is the page a content element that is not linked to any PageTableNext field?
+	 *
+	 * Same definition as findAbandonedPageIds(): a direct child of a PageTableNext field's parent
+	 * that no PageTableNext field references.
+	 *
+	 * @param Page $item
+	 * @return bool
+	 */
+	public function isAbandonedContentElement(Page $item): bool {
+
+		if(!$item->id || $item->isTrash()) return false;
+
+		$database = $this->wire()->database;
+		$isContentElement = false;
+
+		foreach($this->findPageTableNextFields() as $field) {
+			if((int) $field->parent_id === (int) $item->parent_id) $isContentElement = true;
+			$query = $database->prepare("SELECT 1 FROM `{$field->getTable()}` WHERE data=:id LIMIT 1");
+			$query->bindValue(':id', $item->id, \PDO::PARAM_INT);
+			$query->execute();
+			if($query->fetchColumn()) return false;
+		}
+
+		return $isContentElement;
+	}
+
+	/**
+	 * PageTableNext fields that can hold the content element (same parent, template allowed)
+	 *
+	 * @param Page $item
+	 * @return Field[]
+	 */
+	protected function getLinkableFields(Page $item): array {
+		$linkableFields = [];
+		foreach($this->findPageTableNextFields() as $field) {
+			if((int) $field->parent_id !== (int) $item->parent_id) continue;
+			if(!in_array($item->template->id, array_map('intval', (array) $field->get('template_id')), true)) continue;
+			$linkableFields[] = $field;
+		}
+		return $linkableFields;
+	}
+
+	/**
+	 * Add an abandoned content element to the end of the matching PageTableNext field of a page
+	 *
+	 * @param Page $item abandoned content element
+	 * @param Page $owner page (or content element) that gets the element
+	 * @param Field|null $field only this field, otherwise the first matching field of the page
+	 * @return bool
+	 */
+	public function ___linkContentElement(Page $item, Page $owner, ?Field $field = null): bool {
+
+		if(!$this->isAbandonedContentElement($item)) {
+			$this->error($this->_('The content element is already linked to a page.'));
+			return false;
+		}
+
+		$linkableFields = $this->getLinkableFields($item);
+		if($field) $linkableFields = array_filter($linkableFields, fn($linkableField) => $linkableField->id === $field->id);
+
+		foreach($linkableFields as $field) {
+
+			if(!$owner->template->fieldgroup->hasField($field)) continue;
+			if(!$owner->editable($field->name)) continue;
+
+			$owner->of(false);
+			$value = $owner->getUnformatted($field->name);
+			if(!$value instanceof PageArray) continue;
+
+			$value->add($item);
+			$owner->set($field->name, $value);
+			$owner->save($field->name);
+
+			$this->message(sprintf($this->_('The content element has been added to the end of "%s".'), $owner->getText('title|name')));
+			return true;
+		}
+
+		$this->error(sprintf($this->_('"%s" has no editable field that allows this content element.'), $owner->getText('title|name')));
+		return false;
+	}
+
+	/**
+	 * Add a page tree select to the edit form of an abandoned content element
+	 *
+	 * @param HookEvent $event
+	 * @return void
+	 */
+	protected function hookAbandonedLinkField(HookEvent $event): void {
+
+		/** @var ProcessPageEdit $processPageEdit */
+		$processPageEdit = $event->object;
+		$item = $processPageEdit->getPage();
+		if(!$item->editable() || !$this->isAbandonedContentElement($item)) return;
+
+		$linkableFields = $this->getLinkableFields($item);
+		if(!count($linkableFields)) return;
+
+		$modules = $this->wire()->modules;
+
+		/** @var InputfieldFieldset $fieldset */
+		$fieldset = $modules->get('InputfieldFieldset');
+		$fieldset->attr('name', '_ptn_link');
+		$fieldset->label = $this->_('Link to page');
+		$fieldset->description = $this->_('This content element is not linked to any page. Choose the page it belongs to: it will be added to the end of its content elements when you save.');
+		$fieldset->icon = 'chain-broken';
+		$fieldset->collapsed = Inputfield::collapsedNever;
+		$fieldset->themeColor = 'warning';
+
+		/** @var InputfieldPageListSelect $f */
+		$f = $modules->get('InputfieldPageListSelect');
+		$f->attr('name', '_ptn_link_owner');
+		$f->label = $this->_('Page');
+		$f->parent_id = 0; // not 1: the page list has no select link for an explicitly set root page
+		$f->labelFieldName = 'title';
+		$f->collapsed = Inputfield::collapsedNever;
+		$f->columnWidth = count($linkableFields) > 1 ? 50 : 100;
+		$fieldset->add($f);
+
+		// several fields can store their content elements in the same parent
+		if(count($linkableFields) > 1) {
+			/** @var InputfieldRadios $r */
+			$r = $modules->get('InputfieldRadios');
+			$r->attr('name', '_ptn_link_field');
+			$r->label = $this->_('Field');
+			$r->collapsed = Inputfield::collapsedNever;
+			foreach($linkableFields as $field) $r->addOption($field->name, $field->getLabel() . " ($field->name)");
+			$r->attr('value', reset($linkableFields)->name);
+			$r->showIf = '_ptn_link_owner>0';
+			$r->columnWidth = 50;
+			$fieldset->add($r);
+		}
+
+		/** @var InputfieldWrapper $form */
+		$form = $event->return;
+		$form->prepend($fieldset);
+	}
+
+	/**
+	 * Link the abandoned content element to the chosen page
+	 *
+	 * @param HookEvent $event
+	 * @return void
+	 */
+	protected function hookAbandonedLinkProcess(HookEvent $event): void {
+
+		if($event->arguments(1)) return; // nested call (level > 0)
+
+		$input = $this->wire()->input;
+		$ownerID = (int) $input->post('_ptn_link_owner');
+		if(!$ownerID) return;
+
+		/** @var ProcessPageEdit $processPageEdit */
+		$processPageEdit = $event->object;
+		$item = $processPageEdit->getPage();
+		$owner = $this->wire()->pages->get($ownerID);
+		if(!$owner->id || $owner->id === $item->id) return;
+
+		$fieldName = $this->wire()->sanitizer->fieldName((string) $input->post('_ptn_link_field'));
+		$field = $fieldName ? $this->wire()->fields->get($fieldName) : null;
+
+		$this->linkContentElement($item, $owner, $field instanceof Field ? $field : null);
 	}
 
 	/**

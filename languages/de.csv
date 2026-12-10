@@ -1,25 +1,18 @@
 en,de,description,file,hash
-Public/Unpublish,Veröffentlichen/Unveröffentlichen,,site/templates/PageTableNext/ptn-content.php,e7260fe367c494b2f7c89ecb7ef26e0a
-Copy,Kopieren,,site/templates/PageTableNext/ptn-content.php,5fb63579fc981698f97d55bfecb213ea
-"Insert copy","Kopie einfügen",,site/templates/PageTableNext/ptn-content.php,b03bdb87545a78cb732b7a6433380192
-"Abort copy",Abbrechen,,site/templates/PageTableNext/ptn-content.php,9f5342fb511930de5c8837ed177acc0e
-Edit,Bearbeiten,,site/templates/PageTableNext/ptn-content.php,7dce122004969d56ae2e0245cb754d35
-Delete,Löschen,,site/templates/PageTableNext/ptn-content.php,f2a6c498fb90ee345d997f888fce3b18
-"My Custom Action","Meine benutzerdefinierte Aktion",,site/templates/PageTableNext/ptn-content.php,7b69112ff9508f795d0dc7e70b7196ce
 "Are you sure you want to delete ""%s""?","Sind Sie sicher, dass Sie ""%s"" löschen wollen?",,site/modules/PageTableNext/templates/ptn-table.php,0b6d97bdabb4f055819e5530997d16e8
 "Add content...","Inhalt hinzufügen...",,site/modules/PageTableNext/templates/ptn-table.php,1318ebcfa7bca666364eba2d7a1e3044
 "Please configure this field with a template selection before using it.","Bitte konfigurieren Sie das Feld mit einer Templateauswahl, bevor Sie es verwenden.",,site/modules/PageTableNext/InputfieldPageTableNext.module,140092f149378fe66bcd1b7e472cde79
 Other,Sonstige,,site/modules/PageTableNext/InputfieldPageTableNext.module,6311ae17c1ee52b36e68aaf4ad066387
-"Children were found that may be added to this table. Check the box next to any you would like to add.",,,site/modules/PageTableNext/InputfieldPageTableNext.module,ff63ad7fe05686c64e062c5c034ad04f
-"Select all",,,site/modules/PageTableNext/InputfieldPageTableNext.module,4c41e0bd957698b58100a5c687d757d9
+Children were found that may be added to this table. Check the box next to any you would like to add.,"Es wurden Unterseiten gefunden, die zu dieser Tabelle hinzugefügt werden können. Markieren Sie die Seiten, die Sie hinzufügen möchten.",,site/modules/PageTableNext/InputfieldPageTableNext.module,ff63ad7fe05686c64e062c5c034ad04f
+Select all,Alle auswählen,,site/modules/PageTableNext/InputfieldPageTableNext.module,4c41e0bd957698b58100a5c687d757d9
 "Template not found: ""%s""","Template nicht gefunden: ""%s""",,site/modules/PageTableNext/InputfieldPageTableNext.module,b4835bf3ef3894b575926124a031ca9a
 "Grouped add buttons","Gruppierte Buttons",,site/modules/PageTableNext/InputfieldPageTableNext.module,827a7405d9e6d426037a233272b279c0
 "Add tags to the template to group them at the input field. Recommended if you use a lot of templates.","Fügen Sie den Templates Tags hinzu, um sie im Eingabefeld zu gruppieren. Empfohlen, wenn Sie viele Templates verwenden.",,site/modules/PageTableNext/InputfieldPageTableNext.module,8922742e251e5f847423db4a2597de50
 "For example ""text, teaser, others""","Zum Beispiel ""Text, Teaser, Sonstige""",,site/modules/PageTableNext/InputfieldPageTableNext.module,7f315c1eed47e8cd91bdaed1dfe09908
 "Path to content element templates","Pfad zu den Templates der Inhaltselemente",,site/modules/PageTableNext/InputfieldPageTableNext.module,2df6f68382c15967581f596c64507b49
 "Path to the templates used for rendering in the backend (relative to templates/fields directory).","Pfad zu den Templates, die für das Rendering im Backend verwendet werden (relativ zum Verzeichnis templates/fields).",,site/modules/PageTableNext/InputfieldPageTableNext.module,09f1aaab7f2172dfab281a48d3121570
-"For example ""controllers/""",,,site/modules/PageTableNext/InputfieldPageTableNext.module,e4478645f688e206d4e2f8b180fb4de6
-PageTableNext,,,site/modules/PageTableNext/InputfieldPageTableNext.module,d08bcbe8985e88a84d8552e888be2c70
+"For example ""controllers/""","Zum Beispiel ""controllers/""",,site/modules/PageTableNext/InputfieldPageTableNext.module,e4478645f688e206d4e2f8b180fb4de6
+PageTableNext (Input),PageTableNext (Eingabefeld),,site/modules/PageTableNext/InputfieldPageTableNext.module,f21f811cfd5f636fafc4b897228bbb89
 "Add Inputfield for PageTableNext","Neues PageTableNext-Feld hinzufügen",,site/modules/PageTableNext/InputfieldPageTableNext.module,624d08a059709eb34ae942acd1eb46e2
 "Add New","Neu hinzufügen","Context: button",site/modules/PageTableNext/InputfieldPageTableNext.module,d02df721111f58d691538543749d7ce0
 "Use existing field: %s","Vorhandenes Feld verwendet: %s",,site/modules/PageTableNext/PageTableNext.module,8bd72fe130bfbad520d245c976079b08
@@ -32,22 +25,17 @@ PageTableNext,,,site/modules/PageTableNext/InputfieldPageTableNext.module,d08bcb
 "content elements folder already exists","Ordner für Inhaltselemente ist bereits vorhanden",,site/modules/PageTableNext/PageTableNext.module,a302022b938016440e67c507ba300a93
 "Content Elements",Inhaltselemente,,site/modules/PageTableNext/PageTableNext.module,36c021a1cea5e1c6df9c5032994658b4
 "Create content elements folder","Erstelle einen Ordner für Inhaltselemente",,site/modules/PageTableNext/PageTableNext.module,b8720ca01171281562256948b959dfee
-"PageTable Next",,,site/modules/PageTableNext/PageTableNext.module,b5da02d39e16f3d3205dc6a52ff6c64b
-"PageTable with scoped admin preview",,,site/modules/PageTableNext/PageTableNext.module,29e81364fed5aadd56c80c741db6dd67
+PageTable Next (Controller),PageTable Next (Controller),,site/modules/PageTableNext/PageTableNext.module,138a97b3f8a0ca77db418998f47ed382
+PageTable with scoped admin preview,PageTable mit gekapselter Vorschau im Backend,,site/modules/PageTableNext/PageTableNext.module,29e81364fed5aadd56c80c741db6dd67
 "Invalid field name, remove whitespace and special characters.","Ungültiger Feldname, Leerzeichen und Sonderzeichen entfernen.",,site/modules/PageTableNext/PageTableNextConfig.php,ad59737b2c531aecc6c074426eaadcdc
 "Add new field and template","Neues Feld und Template hinzufügen",,site/modules/PageTableNext/PageTableNextConfig.php,629a8eb084da797931a928547b8f4c86
 "The setup creates the following: a PageTableNext field, the template for the folder page, the folder page and copies the render file for the field to the appropriate folder (usually /site/templates/fields/). If you want to use a different field name than the default, enter it in the input field. You can also use the setup to create more PageTableNext fields. The existing folder page will also be linked to this field.","Das Setup erstellt Folgendes: ein PageTableNext-Feld, das Template für die Ordnerseite, die Ordnerseite und kopiert die Ausgabedatei für das Feld in den Ordner (normalerweise: /site/templates/fields/). Wenn Sie einen anderen Feldnamen als den Standardnamen verwenden möchten, geben Sie ihn in das Eingabefeld ein. Sie können das Setup auch verwenden, um weitere PageTableNext-Felder anzulegen. Die bestehende Ordnerseite wird ebenfalls mit diesem Feld verknüpft.",,site/modules/PageTableNext/PageTableNextConfig.php,4510f4b9f3eccde275166ac02a60392a
 Fieldname,Feldname,,site/modules/PageTableNext/PageTableNextConfig.php,d5337b4d4789fb0353bf92ba5c71278b
 "Please check if the file /site/templates/fields/[fieldname].php already exists.","Bitte prüfen Sie, ob die Datei /site/templates/fields/[fieldname].php bereits existiert.",,site/modules/PageTableNext/PageTableNextConfig.php,8b5213c954953f9f61af839248c913fe
 "Add new field","Neues Feld hinzufügen",,site/modules/PageTableNext/PageTableNextConfig.php,be59f3154959c4958b2554645502b30f
-"PageTable Next",,,site/modules/PageTableNext/FieldtypePageTableNext.module,b5da02d39e16f3d3205dc6a52ff6c64b
-"PageTable with encapsulated admin preview",,,site/modules/PageTableNext/FieldtypePageTableNext.module,4fd3ed1243e4de2f0670b48eb9730e87
-Public/Unpublish,Veröffentlichen/Unveröffentlichen,,site/modules/PageTableNext/templates/ptn-content.php,e7260fe367c494b2f7c89ecb7ef26e0a
-Copy,Kopieren,,site/modules/PageTableNext/templates/ptn-content.php,5fb63579fc981698f97d55bfecb213ea
-"Insert copy","Kopie einfügen",,site/modules/PageTableNext/templates/ptn-content.php,b03bdb87545a78cb732b7a6433380192
-"Abort copy",Abbrechen,,site/modules/PageTableNext/templates/ptn-content.php,9f5342fb511930de5c8837ed177acc0e
-Edit,Bearbeiten,,site/modules/PageTableNext/templates/ptn-content.php,7dce122004969d56ae2e0245cb754d35
-Delete,Löschen,,site/modules/PageTableNext/templates/ptn-content.php,f2a6c498fb90ee345d997f888fce3b18
+Find abandoned data,Verwaiste Daten finden,,site/modules/PageTableNext/PageTableNextConfig.php,130d75f1d30fec73e7a5f9f2423bb4e2
+PageTable Next (Field),PageTable Next (Feld),,site/modules/PageTableNext/FieldtypePageTableNext.module,2464caa272308c464d85a2dea7dbfcf0
+PageTable with encapsulated admin preview,PageTable mit gekapselter Vorschau im Backend,,site/modules/PageTableNext/FieldtypePageTableNext.module,4fd3ed1243e4de2f0670b48eb9730e87
 "Expand all","Alle ausklappen",,site/modules/PageTableNext/InputfieldPageTableNext.module,d0aac4ce1ac97df2b4c6e456bbe3a061
 "Collapse all","Alle einklappen",,site/modules/PageTableNext/InputfieldPageTableNext.module,ab3cc3868af33a9eb61a93bd0adec2a0
 "Hide unpublished","Unveröffentlichte ausblenden",,site/modules/PageTableNext/InputfieldPageTableNext.module,6a4d02c3e7398c688b902c9c67f0efb1
@@ -71,3 +59,30 @@ Some overridden template files are outdated. Compare them with the files in /sit
 File,Datei,,site/modules/PageTableNext/PageTableNextConfig.php,0b27918290ff5323bea1e3b78a9cf04e
 Revision (copy / module),Revision (Kopie / Modul),,site/modules/PageTableNext/PageTableNextConfig.php,9bf85e297e7b9d64d5793c10ac418282
 Status,Status,,site/modules/PageTableNext/PageTableNextConfig.php,ec53a8c4f07baed5d8825072c89799be
+Link to page,Mit Seite verknüpfen,,site/modules/PageTableNext/PageTableNext.module,a0af904334da19b72566108b1490a272
+This content element is not linked to any page. Choose the page it belongs to: it will be added to the end of its content elements when you save.,"Dieses Inhaltselement ist mit keiner Seite verknüpft. Wählen Sie die Seite, zu der es gehört: Beim Speichern wird es am Ende ihrer Inhaltselemente eingefügt.",,site/modules/PageTableNext/PageTableNext.module,9f68d5f2bd31513b02e37b50ca18e70b
+Page,Seite,,site/modules/PageTableNext/PageTableNext.module,193cfc9be3b995831c6af2fea6650e60
+Field,Feld,,site/modules/PageTableNext/PageTableNext.module,6f16a5f8ff5d75ab84c018adacdfcbb7
+The content element is already linked to a page.,Das Inhaltselement ist bereits mit einer Seite verknüpft.,,site/modules/PageTableNext/PageTableNext.module,eb74ae8534f3bfe558d69a14f0c0710c
+"The content element has been added to the end of ""%s"".",Das Inhaltselement wurde am Ende von „%s“ eingefügt.,,site/modules/PageTableNext/PageTableNext.module,354d81525fcd274097be08f91de8f1c9
+"""%s"" has no editable field that allows this content element.","„%s“ hat kein bearbeitbares Feld, das dieses Inhaltselement erlaubt.",,site/modules/PageTableNext/PageTableNext.module,9f09676ec456a7512f036fb187519c72
+Abandoned pages,Verwaiste Seiten,,site/modules/PageTableNext/PageTableNextConfig.php,28357f01709b11026714b8c43a978d21
+No abandoned pages found,Keine verwaisten Seiten gefunden,,site/modules/PageTableNext/PageTableNextConfig.php,62e4e50bb55f12dc160055adc777c9fd
+These pages are no longer linked to a PageTableNext field. Open an entry to link it to a page again.,"Diese Seiten sind mit keinem PageTableNext-Feld mehr verknüpft. Öffnen Sie einen Eintrag, um ihn wieder mit einer Seite zu verknüpfen.",,site/modules/PageTableNext/PageTableNextConfig.php,4a71d1732b183d1ee14592d159a76cd9
+Move abandoned pages to the trash,Verwaiste Seiten in den Papierkorb verschieben,,site/modules/PageTableNext/PageTableNextConfig.php,4feee0bd30655384c2c38a6d41e85c0a
+The pages can be restored from the trash. Content elements nested in an abandoned page are moved along.,"Die Seiten können aus dem Papierkorb wiederhergestellt werden. Inhaltselemente, die in einer verwaisten Seite verschachtelt sind, werden mit verschoben.",,site/modules/PageTableNext/PageTableNextConfig.php,0920092bf3fa2854e2815eccf8914fe0
+%d pages modified within the last 24 hours are kept: a new content element is linked to its page only after the page has been saved.,"%d Seiten, die in den letzten 24 Stunden geändert wurden, bleiben erhalten: Ein neues Inhaltselement wird erst beim Speichern der Seite mit ihr verknüpft.",,site/modules/PageTableNext/PageTableNextConfig.php,0fe76a1e8716fdcd2150b7b0c9a5a177
+At most %d pages are moved per run.,Pro Durchlauf werden höchstens %d Seiten verschoben.,,site/modules/PageTableNext/PageTableNextConfig.php,9f7a97c3c945c1e41ec11468573699ca
+There are currently no pages to move.,Derzeit gibt es keine Seiten zum Verschieben.,,site/modules/PageTableNext/PageTableNextConfig.php,b7fcd3cc94ec9bae4b279a61dc7d9db7
+"Yes, move %d abandoned pages to the trash","Ja, %d verwaiste Seiten in den Papierkorb verschieben",,site/modules/PageTableNext/PageTableNextConfig.php,71386e007b80d0a6fcae8a44e8449ba5
+Move to trash,In den Papierkorb verschieben,,site/modules/PageTableNext/PageTableNextConfig.php,a113bb044184a62aad6591f3b2b12c6a
+%d abandoned pages moved to the trash.,%d verwaiste Seiten in den Papierkorb verschoben.,,site/modules/PageTableNext/PageTableNextConfig.php,667a72b1cfca73985b933946cd37b3cb
+"%d pages could not be moved to the trash, see log ""page-table-next"".","%d Seiten konnten nicht in den Papierkorb verschoben werden, siehe Log „page-table-next“.",,site/modules/PageTableNext/PageTableNextConfig.php,dc6ddebb262488a748b7e1ff3886ed20
+"%d abandoned pages remain, run it again.",%d verwaiste Seiten sind noch übrig. Führen Sie die Aktion erneut aus.,,site/modules/PageTableNext/PageTableNextConfig.php,857fd2fc43232d3101066b814e3de7b8
+Please confirm that you want to move the abandoned pages to the trash.,"Bitte bestätigen Sie, dass Sie die verwaisten Seiten in den Papierkorb verschieben möchten.",,site/modules/PageTableNext/PageTableNextConfig.php,0025b77979c55ec415a4d40f7aa67f1b
+The action could not be completed. Please reload the page and try again.,Die Aktion konnte nicht ausgeführt werden. Bitte laden Sie die Seite neu und versuchen Sie es erneut.,,site/modules/PageTableNext/InputfieldPageTableNext.module,efa0dfa24713cb462f79ebb223403e05
+Preview loading,Laden der Vorschau,,site/modules/PageTableNext/InputfieldPageTableNext.module,96348c3fb682130536bc5b9115c6552b
+"Preload on hover, otherwise load when opened (recommended)","Beim Überfahren mit der Maus vorladen, sonst beim Öffnen laden (empfohlen)",,site/modules/PageTableNext/InputfieldPageTableNext.module,509133be17ea215ba3cca54eaf7f75fd
+Load when a content element is opened,Beim Öffnen eines Inhaltselements laden,,site/modules/PageTableNext/InputfieldPageTableNext.module,8a1f43ae113303ab47c68d46b343c25e
+Render all previews with the page,Alle Vorschauen zusammen mit der Seite rendern,,site/modules/PageTableNext/InputfieldPageTableNext.module,00d8805cbc3beed51b0f9e327b2e5f71
+"Rendering every preview with the page can be slow for pages with many content elements. Like the dynamic loading of repeaters, previews can be loaded when they are needed.","Bei Seiten mit vielen Inhaltselementen kann es lange dauern, alle Vorschauen zusammen mit der Seite zu rendern. Wie beim dynamischen Laden von Repeatern können Vorschauen erst bei Bedarf geladen werden.",,site/modules/PageTableNext/InputfieldPageTableNext.module,c370b3b3174f4481b512ac07efa08d1b
