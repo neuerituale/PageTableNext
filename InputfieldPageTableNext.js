@@ -794,7 +794,11 @@ if(!window.PtnContent) window.PtnContent = customElements.get('ptn-content');
 			return new Promise(resolve => {
 				this.dialog(node.dataset.url, result => {
 					const url = new URL(this.options.containerUrl, window.location.href);
-					if(result.pageId > 0) url.searchParams.append('InputfieldPageTableAdd', result.pageId);
+					if(result.pageId > 0) {
+						url.searchParams.append('InputfieldPageTableAdd', result.pageId);
+						// the element comes from the "add new" dialog: it is discarded if it has never been saved
+						url.searchParams.append('ptnDialog', '1');
+					}
 					this.reload(url).then(resolve, resolve);
 				}, node.querySelector('button') || node);
 			});

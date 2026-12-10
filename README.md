@@ -321,6 +321,18 @@ foreach($abandonedPages as $p) wire()->pages->delete($p);
 
 ```
 
+### Cancelled content elements
+ProcessWire creates the page of a new content element as soon as its edit window opens. If the window is closed without ever saving the element, the module moves it to the trash instead of adding it to the list. Elements that already contain content elements of their own are kept and linked.
+
+To link cancelled elements anyway (like the core PageTable does), add this hook to `/site/ready.php`:
+
+```php
+$wire->addHookBefore('PageTableNext::discardCancelledContentElement', function(HookEvent $event) {
+	$event->replace = true;
+	$event->return = false;
+});
+```
+
 ### Move abandoned pages to the trash
 The module settings list all abandoned pages under "Find abandoned data". The block below the list moves them to the trash, at most 500 per run. Pages modified within the last 24 hours are kept, because a new content element is linked to its page only when its edit window is closed.
 

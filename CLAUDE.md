@@ -21,7 +21,7 @@ Several modules ship in one folder and install each other:
   - `ProcessPageEdit::execute` – rewrites headline/title/breadcrumbs when editing a content element (shows the first referencing page).
   - `Page::viewable`, `Page::path`, `Page::localHttpUrl` – content elements "view" as `/owner/path/#s{id}`.
   - `Pages::saved` – re-saves/invalidates cache of referencing pages.
-  - `InputfieldPageTableAjax::checkAjax` (replaced, priority 200) – reimplements the core ajax handler so sorting is persisted immediately.
+  - `InputfieldPageTableAjax::checkAjax` (replaced, priority 200) – reimplements the core ajax handler so sorting is persisted immediately. New elements are linked here when the "add new" dialog closes (`ptnDialog=1`); never saved ones (temp status) are moved to the trash instead (`discardCancelledContentElement()`).
   - Optional `SearchEngine` integration.
   - Also provides `findAbandonedPageIds()`/`findAbandonedPages()` and `setupFieldAndTemplate()` (the "Setup Field" button in module config, `PageTableNextConfig.php`), which imports field/template definitions from `data/fields.json` and `data/templates.json` and copies `data/ptn.php` to `site/templates/fields/{fieldname}.php`.
   - `isPageTableNextContentElement()` decides whether a page is a content element; results are cached in `$isPageTableNextContentElementCache`.

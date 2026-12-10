@@ -18,6 +18,7 @@ namespace ProcessWire;
  * @method PageArray findAbandonedPages(array $options = [])
  * @method array trashAbandonedPages(int $minAge = 86400, int $limit = 500)
  * @method bool linkContentElement(Page $item, Page $owner, ?Field $field = null)
+ * @method bool discardCancelledContentElement(Page $page, Field $field, Page $item)
  * @method false|int|string getDbColumn(Field $field, Page $page)
  * @method void setupFieldAndTemplate(string $newFieldName = 'ptn')
  * @method array getNewFieldDefaults(Field $field)
@@ -646,6 +647,60 @@ class PageTableNext extends WireData implements Module {
 	}
 
 	/**
+	 * Has the "add new" dialog been closed without ever saving the new content element?
+	 *
+	 * ProcessPageAdd creates the page unpublished with the temp status, ProcessPageEdit removes the temp status
+	 * the first time the page is saved. An element that already has content elements of its own is not cancelled:
+	 * they were saved in their own dialog and would get lost.
+	 *
+	 * @param Page $page page that is being edited
+	 * @param Field $field
+	 * @param Page $item new content element
+	 * @return bool
+	 */
+	protected function isCancelledContentElement(Page $page, Field $field, Page $item): bool {
+
+		if(!$field->type instanceof FieldtypePageTableNext) return false;
+		if(!$item->id || $item->isTrash()) return false;
+		if(!$item->hasStatus(Page::statusTemp) || !$item->hasStatus(Page::statusUnpublished)) return false;
+		if($item->createdUser->id !== $this->wire()->user->id) return false;
+
+		// must be a content element of this field that is not linked yet
+		if((int) $item->parent_id !== ((int) $field->parent_id ?: $page->id)) return false;
+		if(!in_array($item->template->id, array_map('intval', (array) $field->get('template_id')), true)) return false;
+		$value = $page->getUnformatted($field->name);
+		if($value instanceof PageArray && $value->has($item)) return false;
+
+		if($item->numChildren) return false;
+		foreach($item->template->fieldgroup as $itemField) {
+			if(!$itemField->type instanceof FieldtypePageTable) continue;
+			$nested = $item->getUnformatted($itemField->name);
+			if($nested instanceof PageArray && $nested->count()) return false;
+		}
+
+		return true;
+	}
+
+	/**
+	 * Move a cancelled content element to the trash instead of linking it to the page
+	 *
+	 * Hook before with $event->replace = true and $event->return = false to link the element anyway.
+	 *
+	 * @param Page $page page that is being edited
+	 * @param Field $field
+	 * @param Page $item new content element that has never been saved
+	 * @return bool true if the element has been discarded, false to link it
+	 */
+	protected function ___discardCancelledContentElement(Page $page, Field $field, Page $item): bool {
+		try {
+			return (bool) $this->wire()->pages->trash($item);
+		} catch(\Exception $e) {
+			$this->wire()->log->save('page-table-next', "Could not trash cancelled content element $item->id: {$e->getMessage()}");
+			return false;
+		}
+	}
+
+	/**
 	 * Answer the ajax request of a PageTableNext field: preview of a content element, add/sort and render the list
 	 *
 	 * Exits when the request has been answered, otherwise the page renders as usual.
@@ -691,7 +746,14 @@ class PageTableNext extends WireData implements Module {
 
 		// check for new item that should be added
 		$itemID = (int) $input->get('InputfieldPageTableAdd');
-		if($itemID) $inputfieldPageTableAjax->addItem($page, $field, $this->wire('pages')->get($itemID));
+		if($itemID) {
+			$item = $this->wire('pages')->get($itemID);
+			// only for the "add new" dialog: inserted copies use the same request and may have the temp status too
+			$discarded = $input->get('ptnDialog')
+				&& $this->isCancelledContentElement($page, $field, $item)
+				&& $this->discardCancelledContentElement($page, $field, $item);
+			if(!$discarded) $inputfieldPageTableAjax->addItem($page, $field, $item);
+		}
 
 		$sort = $input->get('InputfieldPageTableSort');
 		if(strlen("$sort")) {
