@@ -322,7 +322,7 @@ foreach($abandonedPages as $p) wire()->pages->delete($p);
 ```
 
 ### Move abandoned pages to the trash
-The module settings list all abandoned pages under "Find abandoned data". The block below the list moves them to the trash, at most 500 per run. Pages modified within the last 24 hours are kept, because a new content element is linked to its page only after the page has been saved.
+The module settings list all abandoned pages under "Find abandoned data". The block below the list moves them to the trash, at most 500 per run. Pages modified within the last 24 hours are kept, because a new content element is linked to its page only when its edit window is closed.
 
 ```php
 // returns ['trashed' => int, 'failed' => int, 'remaining' => int]

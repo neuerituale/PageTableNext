@@ -288,7 +288,7 @@ class PageTableNext extends WireData implements Module {
 	 * Move abandoned content elements to the trash
 	 *
 	 * Elements modified within $minAge seconds are kept: a content element that is just being created
-	 * is not linked to its page until it has been saved. Nested content elements of a trashed container
+	 * is not linked to its page until its edit window is closed. Nested content elements of a trashed container
 	 * follow the container (field setting "trash on delete").
 	 *
 	 * @param int $minAge only elements not modified for this many seconds

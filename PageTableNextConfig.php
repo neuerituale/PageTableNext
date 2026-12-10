@@ -199,7 +199,7 @@ class PageTableNextConfig extends ModuleConfig
 
 		$notes = [];
 		if($numKept > 0) $notes[] = sprintf(
-			$this->_('%d pages modified within the last 24 hours are kept: a new content element is linked to its page only after the page has been saved.'),
+			$this->_('%d pages modified within the last 24 hours are kept: a new content element is linked to its page only when its edit window is closed.'),
 			$numKept
 		);
 		if($numTrashable > PageTableNext::trashLimit) $notes[] = sprintf(
