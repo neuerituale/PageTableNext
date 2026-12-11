@@ -41,7 +41,7 @@ class PageTableNext extends WireData implements Module {
 		return [
 			'title' => __('PageTable Next (Controller)'),
 			'summary' => __('PageTable with scoped admin preview'),
-			'version' => 211,
+			'version' => 212,
 			'requires' => ['ProcessWire>=3.0.179', 'PHP>=7.4.0'],
 			// order matters: FieldtypePageTable first, it installs InputfieldPageTable itself. Installing
 			// InputfieldPageTable first installs FieldtypePageTable as its dependency, which installs
