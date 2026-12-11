@@ -44,7 +44,7 @@ class InputfieldPageTableNext extends InputfieldPageTable implements BridgeCompo
 		return array(
 			'title' => __('PageTableNext (Input)'),
 			'summary' => __('Add Inputfield for PageTableNext'),
-			'version' => 212,
+			'version' => 213,
 			'requires' => ['PageTableNext'],
 			'installs' => ['PageTableNext'],
 			'permanent' => false,
