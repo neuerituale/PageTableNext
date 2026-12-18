@@ -34,6 +34,12 @@ class PageTableNext extends WireData implements Module {
 
 	public array $isPageTableNextContentElementCache = [];
 
+	/** @var WireArray|null Request cache for findPageTableNextFields(), cleared when a field is saved or deleted */
+	protected ?WireArray $pageTableNextFieldsCache = null;
+
+	/** @var WireArray|null Request cache for findAdditionalReferenceFields(), cleared when a field is saved or deleted */
+	protected ?WireArray $additionalReferenceFieldsCache = null;
+
 	/** @var array Request cache for findReferences(), cleared on page save/delete */
 	protected array $findReferencesCache = [];
 
@@ -87,6 +93,10 @@ class PageTableNext extends WireData implements Module {
 
 		// Settings for new PageTableNext fields (e.g. visibility "always open")
 		$this->addHookAfter('Fields::added', $this, 'hookNewFieldDefaults');
+
+		// Clear the request cache of the field lookups
+		$this->addHookAfter('Fields::saved', $this, 'clearFieldCaches');
+		$this->addHookAfter('Fields::deleted', $this, 'clearFieldCaches');
 
 		// Persist sorting on update
 		$this->addHookBefore('InputfieldPageTableAjax::checkAjax', $this, 'hookInputfieldPageTableAjaxCheckAjax', ['priority' => 200]);
@@ -189,9 +199,10 @@ class PageTableNext extends WireData implements Module {
 		// skip double check
 		if(array_key_exists($page->id, $this->isPageTableNextContentElementCache)) return $this->isPageTableNextContentElementCache[$page->id];
 
-		$pageTableNextFields = $this->findPageTableNextFields();
-		foreach($pageTableNextFields as $pageTableNextField) {
-			if($page->parents('id=' . $pageTableNextField->parent_id)->count) {
+		$parentIds = null;
+		foreach($this->getPageTableNextFields() as $pageTableNextField) {
+			$parentIds ??= array_map('intval', $page->parents()->explode('id'));
+			if(in_array((int) $pageTableNextField->parent_id, $parentIds, true)) {
 				$this->isPageTableNextContentElementCache[$page->id] = true;
 				return true;
 			}
@@ -199,6 +210,35 @@ class PageTableNext extends WireData implements Module {
 
 		$this->isPageTableNextContentElementCache[$page->id] = false;
 		return false;
+	}
+
+	/**
+	 * All PageTableNext fields, cached for the request
+	 *
+	 * ProCache and others ask for the path of many content elements on one save. Each path checks
+	 * isPageTableNextContentElement(), so the field lookup must not run every time.
+	 *
+	 * @return WireArray
+	 */
+	protected function getPageTableNextFields(): WireArray {
+		return $this->pageTableNextFieldsCache ??= $this->findPageTableNextFields();
+	}
+
+	/**
+	 * Fields that can reference content elements, cached for the request
+	 * @return WireArray
+	 */
+	protected function getAdditionalReferenceFields(): WireArray {
+		return $this->additionalReferenceFieldsCache ??= $this->findAdditionalReferenceFields();
+	}
+
+	/**
+	 * Clear the request cache of the field lookups, a field may have become a PageTableNext field or got another parent
+	 */
+	public function clearFieldCaches(): void {
+		$this->pageTableNextFieldsCache = null;
+		$this->additionalReferenceFieldsCache = null;
+		$this->isPageTableNextContentElementCache = [];
 	}
 
 	/**
@@ -227,7 +267,7 @@ class PageTableNext extends WireData implements Module {
 	 */
 	public function ___findAbandonedPageIds(): array {
 
-		$fields = $this->findPageTableNextFields();
+		$fields = $this->getPageTableNextFields();
 		if(!$fields->count) throw new \Exception('PageTable next fields not found');
 
 		$query = new DatabaseQuerySelect();
@@ -346,7 +386,7 @@ class PageTableNext extends WireData implements Module {
 		$database = $this->wire()->database;
 		$isContentElement = false;
 
-		foreach($this->findPageTableNextFields() as $field) {
+		foreach($this->getPageTableNextFields() as $field) {
 			if((int) $field->parent_id === (int) $item->parent_id) $isContentElement = true;
 			$query = $database->prepare("SELECT 1 FROM `{$field->getTable()}` WHERE data=:id LIMIT 1");
 			$query->bindValue(':id', $item->id, \PDO::PARAM_INT);
@@ -365,7 +405,7 @@ class PageTableNext extends WireData implements Module {
 	 */
 	protected function getLinkableFields(Page $item): array {
 		$linkableFields = [];
-		foreach($this->findPageTableNextFields() as $field) {
+		foreach($this->getPageTableNextFields() as $field) {
 			if((int) $field->parent_id !== (int) $item->parent_id) continue;
 			if(!in_array($item->template->id, array_map('intval', (array) $field->get('template_id')), true)) continue;
 			$linkableFields[] = $field;
@@ -993,7 +1033,7 @@ class PageTableNext extends WireData implements Module {
 		$total = 0;
 
 		// first determine which fields have references to $page
-		foreach($this->findAdditionalReferenceFields() as $field) {
+		foreach($this->getAdditionalReferenceFields() as $field) {
 
 			if($fieldName && $field->name != $fieldName) continue;
 
