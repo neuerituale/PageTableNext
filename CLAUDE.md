@@ -19,7 +19,7 @@ Several modules ship in one folder and install each other:
 - **`PageTableNext.module`** – autoload singular "controller". Holds no UI; registers all global hooks:
   - `Page::references` / `numReferences` – adds content-element → owner-page references (also for ProFields Table fields, see `findAdditionalReferenceFields`).
   - `ProcessPageEdit::execute` – rewrites headline/title/breadcrumbs when editing a content element (shows the first referencing page).
-  - `Page::viewable`, `Page::path`, `Page::localHttpUrl` – content elements "view" as `/owner/path/#s{id}`.
+  - `Page::viewable`, `Page::path`, `Page::localPath`, `Page::localUrl`, `Page::localHttpUrl` – content elements "view" as `/owner/path/#s{id}` (localUrl with root url, localHttpUrl with scheme and host; local* hooks only with LanguageSupportPageNames).
   - `Pages::saved` – re-saves/invalidates cache of referencing pages.
   - `InputfieldPageTableAjax::checkAjax` (replaced, priority 200) – reimplements the core ajax handler so sorting is persisted immediately. New elements are linked here when the "add new" dialog closes (`ptnDialog=1`); never saved ones (temp status) are moved to the trash instead (`discardCancelledContentElement()`).
   - Optional `SearchEngine` integration.

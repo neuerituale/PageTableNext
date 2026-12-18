@@ -184,9 +184,15 @@ class PageTableNext extends WireData implements Module {
 	}
 
 	public function ready() {
-		// Manipulate localHttpUrl for content element templates
+		// Content elements point to their page, e.g. /my-page/#s5421
 		$this->addHook('Page::path', $this, 'hookContentElementPath');
-		$this->addHook('Page::localHttpUrl', $this, 'hookContentElementPath');
+
+		// The local* methods exist only with LanguageSupportPageNames, its hooks run first (added in init)
+		if($this->wire()->modules->isInstalled('LanguageSupportPageNames')) {
+			$this->addHook('Page::localPath', $this, 'hookContentElementPath');
+			$this->addHook('Page::localUrl', $this, 'hookContentElementPath');
+			$this->addHook('Page::localHttpUrl', $this, 'hookContentElementPath');
+		}
 	}
 
 	/**
@@ -626,8 +632,11 @@ class PageTableNext extends WireData implements Module {
 	}
 
 	/**
-	 * Find embed page for all content element templates
-	 * and manipulate local httpurl
+	 * Replace the path of a content element with the path of its page and the anchor of the element
+	 *
+	 * Hooks Page::path() and, like LanguageSupportPageNames, Page::localPath(), Page::localUrl() and
+	 * Page::localHttpUrl(): localUrl() adds the root url, localHttpUrl() also scheme and host. Without a
+	 * language argument the local* methods use the default language, path() the language of the current user.
 	 *
 	 * @param HookEvent $event
 	 * @return void
@@ -648,8 +657,38 @@ class PageTableNext extends WireData implements Module {
 		// no references found
 		if(!$reference || !$reference->id) return;
 
-		// build path
-		$event->return = $this->buildContentElementPath($page, $reference, $event->arguments(0));
+		// path() follows the language of the current user, the local* methods default to the default language
+		if($event->method === 'path') {
+			$event->return = $this->buildContentElementPath($page, $reference);
+			return;
+		}
+
+		$language = $this->getLanguageArgument($event->arguments(0)) ?? $this->wire()->languages->getDefault();
+		$path = $this->buildContentElementPath($page, $reference, $language);
+		if($event->method === 'localPath') {
+			$event->return = $path;
+			return;
+		}
+
+		$url = $this->wire()->config->urls->root . ltrim($path, '/');
+		$event->return = $event->method === 'localHttpUrl'
+			? $this->wire()->input->scheme() . '://' . $this->wire()->config->httpHost . $url
+			: $url;
+	}
+
+	/**
+	 * Language from the argument of Page::localPath(), localUrl() and localHttpUrl(), which accept a Language, its name or its id
+	 *
+	 * @param Language|string|int|null $language
+	 * @return Language|null Null for no language or an unknown one
+	 */
+	protected function getLanguageArgument($language): ?Language {
+		if($language instanceof Language) return $language;
+		if($language === null || $language === '') return null;
+		$languages = $this->wire()->languages;
+		if(!$languages) return null;
+		$language = $languages->get(is_string($language) && ctype_digit($language) ? (int) $language : $language);
+		return $language instanceof Language && $language->id ? $language : null;
 	}
 
 	/**
